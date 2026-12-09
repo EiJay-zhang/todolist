@@ -1,0 +1,157 @@
+"use client";
+
+import { useState } from "react";
+import { createTodo } from "@/app/actions/todos";
+import { TodoGroups } from "@/components/todo-group";
+import { formatDayLabel, monthCells, occursOn } from "@/lib/dates";
+import type { TodoItem } from "@/lib/todos";
+
+const weekdays = ["一", "二", "三", "四", "五", "六", "日"];
+
+export function CalendarBoard({
+  todos,
+  anniversaries,
+  today,
+}: {
+  todos: TodoItem[];
+  anniversaries: { id: string; title: string; date: string }[];
+  today: string;
+}) {
+  const [year, month] = today.split("-").map(Number);
+  const [cursor, setCursor] = useState({ year, month });
+  const [selected, setSelected] = useState(today);
+
+  const cells = monthCells(cursor.year, cursor.month);
+  const dayTodos = todos.filter((todo) => todo.dueDate === selected);
+  const dayAnniversaries = anniversaries.filter((item) => occursOn(item.date, selected));
+  const marks = new Map<string, { open: number }>();
+  for (const todo of todos) {
+    if (!todo.dueDate) {
+      continue;
+    }
+    const current = marks.get(todo.dueDate) ?? { open: 0 };
+    if (!todo.done) {
+      current.open += 1;
+    }
+    marks.set(todo.dueDate, current);
+  }
+
+  function shiftMonth(delta: number) {
+    setCursor((previous) => {
+      const date = new Date(previous.year, previous.month - 1 + delta, 1);
+      return { year: date.getFullYear(), month: date.getMonth() + 1 };
+    });
+  }
+
+  return (
+    <div className="space-y-8">
+      <section className="space-y-4" aria-label="日历">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-medium">
+            {cursor.year}年{cursor.month}月
+          </h2>
+          <div className="flex gap-2">
+            <button type="button" onClick={() => shiftMonth(-1)} className={navButton}>
+              上个月
+            </button>
+            <button type="button" onClick={() => shiftMonth(1)} className={navButton}>
+              下个月
+            </button>
+          </div>
+        </div>
+        <div className="grid grid-cols-7 gap-1 text-center text-xs text-zinc-500">
+          {weekdays.map((day) => (
+            <div key={day}>{day}</div>
+          ))}
+        </div>
+        <div className="grid grid-cols-7 gap-1">
+          {cells.map((cell) => {
+            const mark = marks.get(cell.iso);
+            const hasAnniversary = anniversaries.some((item) => occursOn(item.date, cell.iso));
+            const isSelected = cell.iso === selected;
+            const isToday = cell.iso === today;
+            return (
+              <button
+                key={cell.iso}
+                type="button"
+                onClick={() => setSelected(cell.iso)}
+                aria-pressed={isSelected}
+                aria-label={formatDayLabel(cell.iso)}
+                className={`flex h-11 flex-col items-center justify-center rounded-lg text-sm ${
+                  isSelected
+                    ? "bg-zinc-950 text-white dark:bg-zinc-50 dark:text-zinc-950"
+                    : isToday
+                      ? "border border-zinc-950 dark:border-zinc-50"
+                      : "hover:bg-zinc-200 dark:hover:bg-zinc-800"
+                } ${cell.inMonth ? "" : "text-zinc-400"}`}
+              >
+                <span>{Number(cell.iso.slice(8))}</span>
+                <span className="mt-0.5 flex h-1 gap-0.5">
+                  {mark ? (
+                    <span
+                      className={`size-1 rounded-full ${
+                        mark.open > 0
+                          ? isSelected
+                            ? "bg-white dark:bg-zinc-950"
+                            : "bg-emerald-600"
+                          : isSelected
+                            ? "bg-white/70"
+                            : "bg-zinc-400"
+                      }`}
+                    />
+                  ) : null}
+                  {hasAnniversary ? (
+                    <span
+                      className={`size-1 rounded-full ${
+                        isSelected ? "bg-amber-200 dark:bg-amber-700" : "bg-amber-500"
+                      }`}
+                    />
+                  ) : null}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      <section className="space-y-4">
+        <h2 className="text-sm font-medium">{formatDayLabel(selected)}</h2>
+        <form action={createTodo} className="flex gap-2">
+          <input type="hidden" name="dueDate" value={selected} />
+          <label htmlFor="calendar-title" className="sr-only">
+            这一天的待办
+          </label>
+          <input
+            id="calendar-title"
+            name="title"
+            required
+            maxLength={200}
+            placeholder="这一天要做的事"
+            className="min-w-0 flex-1 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm outline-none focus:border-zinc-400 dark:border-zinc-800 dark:bg-zinc-950"
+          />
+          <button
+            type="submit"
+            className="rounded-lg bg-zinc-950 px-4 py-2 text-sm font-medium text-white dark:bg-zinc-50 dark:text-zinc-950"
+          >
+            添加
+          </button>
+        </form>
+        {dayAnniversaries.length > 0 ? (
+          <ul className="space-y-1 text-sm">
+            {dayAnniversaries.map((item) => (
+              <li key={item.id}>纪念日 · {item.title}</li>
+            ))}
+          </ul>
+        ) : null}
+        {dayTodos.length === 0 ? (
+          <p className="text-sm text-zinc-500">这一天没有待办。</p>
+        ) : (
+          <TodoGroups todos={dayTodos} />
+        )}
+      </section>
+    </div>
+  );
+}
+
+const navButton =
+  "rounded-lg border border-zinc-200 px-3 py-1 text-sm text-zinc-700 dark:border-zinc-800 dark:text-zinc-300";

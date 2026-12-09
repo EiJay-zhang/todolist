@@ -1,4 +1,4 @@
-import { redirect } from "next/navigation";
+import { redirect, unstable_rethrow } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { readSession } from "@/lib/session";
 
@@ -25,4 +25,15 @@ export async function requireUser(): Promise<CurrentUser> {
     redirect("/login");
   }
   return user;
+}
+
+export async function loadSignedInUser(): Promise<
+  { ok: true; user: CurrentUser } | { ok: false }
+> {
+  try {
+    return { ok: true, user: await requireUser() };
+  } catch (error) {
+    unstable_rethrow(error);
+    return { ok: false };
+  }
 }

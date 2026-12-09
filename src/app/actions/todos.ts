@@ -3,7 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { readId, readTitle } from "@/lib/validators";
+import { readDueDate, readId, readTitle } from "@/lib/validators";
+
+function refreshTodos() {
+  revalidatePath("/");
+  revalidatePath("/calendar");
+}
 
 export async function createTodo(formData: FormData) {
   const user = await requireUser();
@@ -13,9 +18,13 @@ export async function createTodo(formData: FormData) {
   }
 
   await prisma.todo.create({
-    data: { title, userId: user.id },
+    data: {
+      title,
+      userId: user.id,
+      dueDate: readDueDate(formData.get("dueDate")),
+    },
   });
-  revalidatePath("/");
+  refreshTodos();
 }
 
 export async function toggleTodo(formData: FormData) {
@@ -33,7 +42,7 @@ export async function toggleTodo(formData: FormData) {
     where: { id },
     data: { done: !todo.done },
   });
-  revalidatePath("/");
+  refreshTodos();
 }
 
 export async function updateTodo(formData: FormData) {
@@ -48,7 +57,7 @@ export async function updateTodo(formData: FormData) {
     where: { id, userId: user.id },
     data: { title },
   });
-  revalidatePath("/");
+  refreshTodos();
 }
 
 export async function deleteTodo(formData: FormData) {
@@ -61,5 +70,5 @@ export async function deleteTodo(formData: FormData) {
   await prisma.todo.deleteMany({
     where: { id, userId: user.id },
   });
-  revalidatePath("/");
+  refreshTodos();
 }
