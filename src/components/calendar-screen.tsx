@@ -1,0 +1,90 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { AppFrame } from "@/components/app-frame";
+import { CalendarBoard } from "@/components/calendar-board";
+import { useQuery } from "@/components/use-query";
+import { api, errorMessage } from "@/lib/client-api";
+import type { AnniversaryItem } from "@/lib/anniversaries";
+import type { TodoItem } from "@/lib/todos";
+
+type SessionResponse = { email: string | null };
+type TodoResponse = { todos: TodoItem[] };
+type AnniversaryResponse = { today: string; anniversaries: AnniversaryItem[] };
+
+export function CalendarScreen() {
+  const router = useRouter();
+  const session = useQuery<SessionResponse>("/api/auth/session");
+  const todos = useQuery<TodoResponse>("/api/todos");
+  const anniversaries = useQuery<AnniversaryResponse>("/api/anniversaries");
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (session.data && !session.data.email) {
+      router.push("/login");
+    }
+  }, [router, session.data]);
+
+  async function change(task: () => Promise<void>) {
+    setActionError(null);
+    try {
+      await task();
+      await todos.reload();
+      return true;
+    } catch (caught) {
+      setActionError(errorMessage(caught));
+      return false;
+    }
+  }
+
+  const loadError =
+    (session.error && !session.data && session.error) ||
+    (todos.error && !todos.data && todos.error) ||
+    (anniversaries.error && !anniversaries.data && anniversaries.error) ||
+    null;
+  if (loadError) {
+    return <p className="text-sm text-rose-700 dark:text-rose-400">{loadError}</p>;
+  }
+  if (!session.data?.email || !todos.data || !anniversaries.data) {
+    return <p className="text-sm text-zinc-500">加载中…</p>;
+  }
+
+  return (
+    <AppFrame email={session.data.email} title="日历" active="calendar">
+      {actionError ? (
+        <p className="mb-4 text-sm text-rose-700 dark:text-rose-400">{actionError}</p>
+      ) : null}
+      <CalendarBoard
+        todos={todos.data.todos}
+        anniversaries={anniversaries.data.anniversaries}
+        today={anniversaries.data.today}
+        onCreate={(title, dueDate) =>
+          change(() =>
+            api("/api/todos", {
+              method: "POST",
+              body: JSON.stringify({ title, dueDate }),
+            }),
+          )
+        }
+        onToggle={(todo) =>
+          change(() =>
+            api(`/api/todos/${todo.id}`, {
+              method: "PATCH",
+              body: JSON.stringify({ done: !todo.done }),
+            }),
+          )
+        }
+        onSave={(todo, title) =>
+          change(() =>
+            api(`/api/todos/${todo.id}`, {
+              method: "PATCH",
+              body: JSON.stringify({ title }),
+            }),
+          )
+        }
+        onDelete={(todo) => change(() => api(`/api/todos/${todo.id}`, { method: "DELETE" }))}
+      />
+    </AppFrame>
+  );
+}

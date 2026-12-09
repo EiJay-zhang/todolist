@@ -42,26 +42,13 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000). The home page shows app status and a best-effort database connectivity check.
 
-## Docker Compose (production-style)
+## Docker Compose
 
-Build and run the Next.js production image with Postgres:
+部署步骤在 [docs/部署.md](docs/部署.md)。配置好 `.env` 后：
 
 ```bash
-cp .env.example .env
-# set strong POSTGRES_PASSWORD / AUTH_SECRET values before real deploy
 docker compose up --build -d
 ```
-
-- App: [http://localhost:3000](http://localhost:3000) (or `WEB_PORT`)
-- Postgres: host port `POSTGRES_PORT` (default `5432`)
-
-Stop:
-
-```bash
-docker compose down
-```
-
-Schema stub lives in `prisma/schema.prisma` (`User`, `Todo`). Apply migrations in the auth/CRUD follow-up (`npx prisma migrate deploy` in deploy docs).
 
 ## Scripts
 

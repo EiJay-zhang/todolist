@@ -1,4 +1,3 @@
-import { redirect, unstable_rethrow } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { readSession } from "@/lib/session";
 
@@ -17,23 +16,4 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
     where: { id: session.userId },
     select: { id: true, email: true },
   });
-}
-
-export async function requireUser(): Promise<CurrentUser> {
-  const user = await getCurrentUser();
-  if (!user) {
-    redirect("/login");
-  }
-  return user;
-}
-
-export async function loadSignedInUser(): Promise<
-  { ok: true; user: CurrentUser } | { ok: false }
-> {
-  try {
-    return { ok: true, user: await requireUser() };
-  } catch (error) {
-    unstable_rethrow(error);
-    return { ok: false };
-  }
 }

@@ -1,16 +1,38 @@
 "use client";
 
-import { useActionState } from "react";
-import { login, setupAccount, type AuthFormState } from "@/app/actions/auth";
-
-const initialState: AuthFormState = {};
+import { useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import { api, errorMessage } from "@/lib/client-api";
 
 export function AuthForm({ mode }: { mode: "setup" | "login" }) {
-  const action = mode === "setup" ? setupAccount : login;
-  const [state, formAction, pending] = useActionState(action, initialState);
+  const router = useRouter();
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    setPending(true);
+    setError(null);
+    try {
+      await api(mode === "setup" ? "/api/auth/setup" : "/api/auth/login", {
+        method: "POST",
+        body: JSON.stringify({
+          email: form.get("email"),
+          password: form.get("password"),
+          confirm: form.get("confirm"),
+        }),
+      });
+      router.push("/");
+      router.refresh();
+    } catch (caught) {
+      setError(errorMessage(caught));
+      setPending(false);
+    }
+  }
 
   return (
-    <form action={formAction} className="space-y-4">
+    <form onSubmit={(event) => void onSubmit(event)} className="space-y-4">
       <div className="space-y-2">
         <label htmlFor="email" className="text-sm font-medium">
           邮箱
@@ -54,8 +76,8 @@ export function AuthForm({ mode }: { mode: "setup" | "login" }) {
           />
         </div>
       ) : null}
-      {state.error ? (
-        <p className="text-sm text-rose-700 dark:text-rose-400">{state.error}</p>
+      {error ? (
+        <p className="text-sm text-rose-700 dark:text-rose-400">{error}</p>
       ) : null}
       <button
         type="submit"

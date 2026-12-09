@@ -1,7 +1,6 @@
 "use client";
 
-import { useState } from "react";
-import { createTodo } from "@/app/actions/todos";
+import { useState, type FormEvent } from "react";
 import { TodoGroups } from "@/components/todo-group";
 import { formatDayLabel, monthCells, occursOn } from "@/lib/dates";
 import type { TodoItem } from "@/lib/todos";
@@ -12,10 +11,18 @@ export function CalendarBoard({
   todos,
   anniversaries,
   today,
+  onCreate,
+  onToggle,
+  onSave,
+  onDelete,
 }: {
   todos: TodoItem[];
   anniversaries: { id: string; title: string; date: string }[];
   today: string;
+  onCreate: (title: string, dueDate: string) => Promise<boolean>;
+  onToggle: (todo: TodoItem) => Promise<boolean>;
+  onSave: (todo: TodoItem, title: string) => Promise<boolean>;
+  onDelete: (todo: TodoItem) => Promise<boolean>;
 }) {
   const [year, month] = today.split("-").map(Number);
   const [cursor, setCursor] = useState({ year, month });
@@ -116,8 +123,10 @@ export function CalendarBoard({
 
       <section className="space-y-4">
         <h2 className="text-sm font-medium">{formatDayLabel(selected)}</h2>
-        <form action={createTodo} className="flex gap-2">
-          <input type="hidden" name="dueDate" value={selected} />
+        <form
+          onSubmit={(event) => void submitDayTodo(event, selected, onCreate)}
+          className="flex gap-2"
+        >
           <label htmlFor="calendar-title" className="sr-only">
             这一天的待办
           </label>
@@ -146,11 +155,30 @@ export function CalendarBoard({
         {dayTodos.length === 0 ? (
           <p className="text-sm text-zinc-500">这一天没有待办。</p>
         ) : (
-          <TodoGroups todos={dayTodos} />
+          <TodoGroups
+            todos={dayTodos}
+            onToggle={onToggle}
+            onSave={onSave}
+            onDelete={onDelete}
+          />
         )}
       </section>
     </div>
   );
+}
+
+async function submitDayTodo(
+  event: FormEvent<HTMLFormElement>,
+  dueDate: string,
+  onCreate: (title: string, dueDate: string) => Promise<boolean>,
+) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const title = String(new FormData(form).get("title") ?? "");
+  const created = await onCreate(title, dueDate);
+  if (created) {
+    form.reset();
+  }
 }
 
 const navButton =

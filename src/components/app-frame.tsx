@@ -1,5 +1,7 @@
+"use client";
+
 import Link from "next/link";
-import { logout } from "@/app/actions/auth";
+import { LogoutButton } from "@/components/logout-button";
 
 const links = [
   { href: "/", id: "todos", label: "待办" },
@@ -13,14 +15,6 @@ export function PageShell({ children }: { children: React.ReactNode }) {
     <div className="flex flex-1 flex-col items-center px-6 py-16">
       <main className="w-full max-w-xl">{children}</main>
     </div>
-  );
-}
-
-export function DatabaseError() {
-  return (
-    <p className="text-sm text-rose-700 dark:text-rose-400">
-      暂时连不上数据库。先启动 Postgres，并确认 DATABASE_URL。
-    </p>
   );
 }
 
@@ -46,14 +40,7 @@ export function AppFrame({
             <h1 className="text-4xl font-semibold tracking-tight">{title}</h1>
             <p className="text-sm text-zinc-600 dark:text-zinc-400">{email}</p>
           </div>
-          <form action={logout}>
-            <button
-              type="submit"
-              className="text-sm text-zinc-500 hover:text-zinc-950 dark:hover:text-zinc-50"
-            >
-              退出
-            </button>
-          </form>
+          <LogoutButton />
         </div>
         <nav className="flex flex-wrap gap-2" aria-label="模块">
           {links.map((link) => {

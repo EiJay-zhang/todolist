@@ -1,30 +1,52 @@
 "use client";
 
-import { useState } from "react";
-import { deleteAnniversary, updateAnniversary } from "@/app/actions/anniversaries";
+import { useState, type FormEvent } from "react";
+import { errorMessage } from "@/lib/client-api";
 
 export function AnniversaryRow({
-  id,
   title,
   date,
   label,
+  onSave,
+  onDelete,
 }: {
-  id: string;
   title: string;
   date: string;
   label: string;
+  onSave: (input: { title: string; date: string }) => Promise<boolean>;
+  onDelete: () => Promise<boolean>;
 }) {
   const [editing, setEditing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
 
   if (editing) {
+    async function onSubmit(event: FormEvent<HTMLFormElement>) {
+      event.preventDefault();
+      const form = new FormData(event.currentTarget);
+      setPending(true);
+      setError(null);
+      try {
+        const saved = await onSave({
+          title: String(form.get("title") ?? ""),
+          date: String(form.get("date") ?? ""),
+        });
+        if (saved) {
+          setEditing(false);
+        }
+      } catch (caught) {
+        setError(errorMessage(caught));
+      } finally {
+        setPending(false);
+      }
+    }
+
     return (
       <li className="py-3">
         <form
-          action={updateAnniversary}
-          onSubmit={() => setEditing(false)}
+          onSubmit={(event) => void onSubmit(event)}
           className="flex flex-col gap-2 sm:flex-row sm:items-center"
         >
-          <input type="hidden" name="id" value={id} />
           <input
             name="title"
             defaultValue={title}
@@ -42,7 +64,7 @@ export function AnniversaryRow({
             className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm outline-none focus:border-zinc-400 dark:border-zinc-800 dark:bg-zinc-950"
           />
           <div className="flex gap-3">
-            <button type="submit" className="text-sm">
+            <button type="submit" disabled={pending} className="text-sm">
               保存
             </button>
             <button type="button" onClick={() => setEditing(false)} className="text-sm text-zinc-500">
@@ -50,6 +72,7 @@ export function AnniversaryRow({
             </button>
           </div>
         </form>
+        {error ? <p className="mt-2 text-sm text-rose-700 dark:text-rose-400">{error}</p> : null}
       </li>
     );
   }
@@ -64,19 +87,20 @@ export function AnniversaryRow({
           {date} · {label}
         </p>
       </div>
-      <form
-        action={deleteAnniversary}
-        onSubmit={(event) => {
+      <button
+        type="button"
+        disabled={pending}
+        onClick={() => {
           if (!window.confirm("删除这个纪念日？")) {
-            event.preventDefault();
+            return;
           }
+          setPending(true);
+          void onDelete().finally(() => setPending(false));
         }}
+        className="text-sm text-zinc-500 hover:text-rose-700 disabled:opacity-60"
       >
-        <input type="hidden" name="id" value={id} />
-        <button type="submit" className="text-sm text-zinc-500 hover:text-rose-700">
-          删除
-        </button>
-      </form>
+        删除
+      </button>
     </li>
   );
 }

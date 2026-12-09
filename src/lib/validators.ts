@@ -37,11 +37,24 @@ export function readTitle(value: FormDataEntryValue | null): string {
   return value.trim().slice(0, 200);
 }
 
-export function readId(value: FormDataEntryValue | null): string {
-  if (typeof value !== "string") {
-    return "";
+export function parseDateInput(
+  value: unknown,
+  required: boolean,
+): { ok: true; date: Date | null } | { ok: false; error: string } {
+  if (value == null || value === "") {
+    if (required) {
+      return { ok: false, error: "请选择日期" };
+    }
+    return { ok: true, date: null };
   }
-  return value;
+  if (typeof value !== "string") {
+    return { ok: false, error: "请选择有效日期" };
+  }
+  const date = readDueDate(value);
+  if (!date) {
+    return { ok: false, error: "请选择有效日期" };
+  }
+  return { ok: true, date };
 }
 
 export function readDueDate(value: FormDataEntryValue | null): Date | null {
