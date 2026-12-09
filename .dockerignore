@@ -1,0 +1,16 @@
+node_modules
+.next
+.git
+.gitignore
+Dockerfile
+docker-compose.yml
+.dockerignore
+.env
+.env.*
+!.env.example
+npm-debug.log*
+README.md
+AGENTS.md
+coverage
+*.md
+!prisma/**
