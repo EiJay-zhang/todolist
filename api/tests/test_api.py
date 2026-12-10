@@ -47,9 +47,10 @@ def test_setup_login_todos_and_anniversaries(client: TestClient):
 
     again = client.post(
         "/api/auth/setup",
-        json={"email": "other@example.com", "password": "password1", "confirm": "password1"},
+        json={"email": "me@example.com", "password": "password1", "confirm": "password1"},
     )
     assert again.status_code == 409
+    assert again.json()["error"] == "这个邮箱已经有账号了"
 
     logged_in = client.get("/api/auth/session")
     assert logged_in.json()["email"] == "me@example.com"
@@ -115,6 +116,35 @@ def test_setup_login_todos_and_anniversaries(client: TestClient):
     assert wrong.status_code == 401
     logged = client.post("/api/auth/login", json={"email": "me@example.com", "password": "password1"})
     assert logged.status_code == 200
+    assert client.get("/api/todos").json() == {"todos": []}
+
+
+def test_each_user_logs_in_to_their_own_list(client: TestClient):
+    first = client.post(
+        "/api/auth/setup",
+        json={"email": "a@example.com", "password": "password1", "confirm": "password1"},
+    )
+    assert first.status_code == 201
+    client.post("/api/todos", json={"title": "甲的待办"})
+    client.post("/api/auth/logout")
+
+    second = client.post(
+        "/api/auth/setup",
+        json={"email": "b@example.com", "password": "password2", "confirm": "password2"},
+    )
+    assert second.status_code == 201
+    assert client.get("/api/auth/session").json()["email"] == "b@example.com"
+    assert client.get("/api/todos").json() == {"todos": []}
+
+    client.post("/api/auth/logout")
+    logged = client.post("/api/auth/login", json={"email": "a@example.com", "password": "password1"})
+    assert logged.status_code == 200
+    titles = [entry["title"] for entry in client.get("/api/todos").json()["todos"]]
+    assert titles == ["甲的待办"]
+
+    client.post("/api/auth/logout")
+    other = client.post("/api/auth/login", json={"email": "b@example.com", "password": "password2"})
+    assert other.status_code == 200
     assert client.get("/api/todos").json() == {"todos": []}
 
 

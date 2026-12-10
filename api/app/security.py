@@ -73,9 +73,6 @@ def setup_account(db: Session, email: str, password: str, confirm: str) -> User:
         raise ApiError(invalid, 400)
     if password != confirm:
         raise ApiError("两次密码不一致", 400)
-    existing = db.scalar(select(User.id).limit(1))
-    if existing:
-        raise ApiError("已经创建过账号，请直接登录", 409)
     now = utcnow()
     user = User(
         id=new_id(),

@@ -27,6 +27,7 @@ export function AuthForm({ mode }: { mode: "setup" | "login" }) {
       router.refresh();
     } catch (caught) {
       setError(errorMessage(caught));
+    } finally {
       setPending(false);
     }
   }

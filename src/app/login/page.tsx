@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { LoginPanel } from "@/components/login-panel";
 
 export default function LoginPage() {
@@ -8,7 +9,9 @@ export default function LoginPage() {
           <p className="text-xs font-medium tracking-[0.22em] text-zinc-500">私人记事</p>
           <h1 className="text-4xl font-semibold tracking-tight">ToDoList</h1>
         </div>
-        <LoginPanel />
+        <Suspense fallback={<p className="text-sm text-zinc-500">加载中…</p>}>
+          <LoginPanel />
+        </Suspense>
       </main>
     </div>
   );
