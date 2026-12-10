@@ -75,7 +75,7 @@ export function ThemeScreen() {
       <section className="space-y-4">
         <div className="space-y-1">
           <h2 className="text-sm font-medium">预设</h2>
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">点一下就换整站的颜色。只保存在这台浏览器里。</p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">点一下就换整站的颜色。选择记在账号里，这台浏览器也留一份。</p>
         </div>
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {themePresets.map((preset) => {

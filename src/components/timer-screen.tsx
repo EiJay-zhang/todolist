@@ -28,7 +28,7 @@ export function TimerScreen() {
 
   return (
     <AppFrame email={session.data.email} title="计时" active="timer">
-      <p className="text-sm text-zinc-500">计时保存在这台浏览器里，刷新后会接着走。</p>
+      <p className="text-sm text-zinc-500">计时记在账号里。这台浏览器也留一份，刷新后接着走。</p>
       <CountdownTimer />
       <Stopwatch />
     </AppFrame>

@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { DueNotifier } from "@/components/due-notifier";
+import { PrefsBoot } from "@/components/prefs-boot";
 import { ThemeBoot } from "@/components/theme-boot";
 import "./globals.css";
 
@@ -26,6 +28,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="flex min-h-full flex-col font-sans text-zinc-950 dark:text-zinc-50">
         <ThemeBoot />
+        <PrefsBoot />
+        <DueNotifier />
         {children}
       </body>
     </html>

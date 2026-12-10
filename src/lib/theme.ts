@@ -145,9 +145,13 @@ export function applyThemeVars(vars: ThemeVars) {
   }
 }
 
-export function saveTheme(theme: SavedTheme) {
+export function saveTheme(theme: SavedTheme, options?: { sync?: boolean }) {
   applyThemeVars(theme.vars);
   localStorage.setItem(THEME_STORAGE_KEY, JSON.stringify(theme));
+  if (options?.sync === false) {
+    return;
+  }
+  void import("@/lib/prefs").then(({ pushPrefs }) => pushPrefs({ theme }).catch(() => undefined));
 }
 
 export function readTheme(): SavedTheme | null {

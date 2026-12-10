@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useStoredJson } from "@/components/use-stored-json";
-
-const STORAGE_KEY = "todolist.countdown.v1";
+import { useSyncedJson } from "@/components/use-stored-json";
+import { COUNTDOWN_STORAGE_KEY } from "@/lib/prefs";
 
 type Status = "idle" | "running" | "paused" | "done";
 
@@ -101,7 +100,7 @@ function displayMs(state: CountdownState, now: number | null) {
 }
 
 export function CountdownTimer() {
-  const [state, setState] = useStoredJson(STORAGE_KEY, initialState, parseState);
+  const [state, setState] = useSyncedJson(COUNTDOWN_STORAGE_KEY, "countdown", initialState, parseState);
   const [now, setNow] = useState<number | null>(null);
   const shown = displayMs(state, now);
   const canStart = setDuration(state) > 0;

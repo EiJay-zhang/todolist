@@ -17,6 +17,8 @@ class User(Base):
     id: Mapped[str] = mapped_column(String, primary_key=True)
     email: Mapped[str] = mapped_column(String, unique=True)
     passwordHash: Mapped[str] = mapped_column(String)
+    theme: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    timer: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     createdAt: Mapped[datetime] = mapped_column(DateTime, nullable=False)
     updatedAt: Mapped[datetime] = mapped_column(DateTime, nullable=False)
 

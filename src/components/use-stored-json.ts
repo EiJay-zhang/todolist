@@ -37,3 +37,27 @@ export function useStoredJson<T>(
 
   return [value, setValue];
 }
+
+export function writeStoredJson(key: string, value: unknown) {
+  localStorage.setItem(key, JSON.stringify(value));
+  window.dispatchEvent(new Event(key));
+}
+
+export function useSyncedJson<T>(
+  key: string,
+  part: "countdown" | "stopwatch",
+  fallback: T,
+  parse: (raw: string) => T | null,
+): [T, (value: T) => void] {
+  const [value, setLocal] = useStoredJson(key, fallback, parse);
+  const setValue = useCallback(
+    (next: T) => {
+      setLocal(next);
+      void import("@/lib/prefs").then(({ pushPrefs }) =>
+        pushPrefs({ timer: { [part]: next } }).catch(() => undefined),
+      );
+    },
+    [part, setLocal],
+  );
+  return [value, setValue];
+}

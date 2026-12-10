@@ -1,7 +1,10 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { LogoutButton } from "@/components/logout-button";
+import { RETURN_STORAGE_KEY } from "@/lib/prefs";
 
 const links = [
   { href: "/", id: "todos", label: "待办" },
@@ -41,6 +44,21 @@ export function AppFrame({
   active: (typeof links)[number]["id"] | "account" | "theme";
   children: React.ReactNode;
 }) {
+  const pathname = usePathname();
+  const settings = active === "account" || active === "theme";
+  const [backHref, setBackHref] = useState("/");
+
+  useEffect(() => {
+    if (settings) {
+      const saved = sessionStorage.getItem(RETURN_STORAGE_KEY);
+      setBackHref(saved && isModulePath(saved) ? saved : "/");
+      return;
+    }
+    if (isModulePath(pathname)) {
+      sessionStorage.setItem(RETURN_STORAGE_KEY, pathname);
+    }
+  }, [pathname, settings]);
+
   return (
     <div className="space-y-8">
       <header className="space-y-5">
@@ -66,8 +84,8 @@ export function AppFrame({
             <LogoutButton />
           </div>
         </div>
-        {active === "account" ? (
-          <Link href="/" className="text-sm text-zinc-500 hover:text-zinc-950 dark:hover:text-zinc-50">
+        {settings ? (
+          <Link href={backHref} className="text-sm text-zinc-500 hover:text-zinc-950 dark:hover:text-zinc-50">
             返回
           </Link>
         ) : (
@@ -98,4 +116,8 @@ export function AppFrame({
       {children}
     </div>
   );
+}
+
+function isModulePath(pathname: string) {
+  return pathname === "/" || /^\/(memo|calendar|timer|days)(\/|$)/.test(pathname);
 }

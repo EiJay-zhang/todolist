@@ -27,6 +27,35 @@ export const urgencyTone: Record<Urgency, { badge: string; row: string; edge: st
   },
 };
 
+export function localDateIso(now: Date) {
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${now.getFullYear()}-${month}-${day}`;
+}
+
+export function todoDue(
+  todo: { done: boolean; dueDate: string | null; dueTime: string | null },
+  now: Date,
+): "overdue" | "today" | "later" | null {
+  if (todo.done || !todo.dueDate) {
+    return null;
+  }
+  const today = localDateIso(now);
+  if (todo.dueDate < today) {
+    return "overdue";
+  }
+  if (todo.dueDate > today) {
+    return "later";
+  }
+  if (!todo.dueTime) {
+    return "today";
+  }
+  const [hour, minute] = todo.dueTime.split(":").map(Number);
+  const due = new Date(now);
+  due.setHours(hour, minute, 0, 0);
+  return now.getTime() >= due.getTime() ? "overdue" : "today";
+}
+
 export type TodoItem = {
   id: string;
   title: string;

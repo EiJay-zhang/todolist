@@ -14,6 +14,8 @@ from app.dates import today_iso
 from app.db import get_db
 from app.errors import ApiError
 from app.memos import create_memo, delete_memo, list_memos, update_memo
+from app.prefs import dump_json, load_json, merge_timer, read_theme
+from app.todos import utcnow
 from app.spans import create_span, delete_span, list_spans, update_span
 from app.security import (
     change_email,
@@ -95,6 +97,31 @@ async def update_password(request: Request, db: Session = Depends(get_db)):
         read_password(body.get("password")),
         read_password(body.get("confirm")),
     )
+    return {"ok": True}
+
+
+@router.get("/prefs")
+def get_prefs(request: Request, db: Session = Depends(get_db)):
+    user = require_user(request, db)
+    return {"theme": load_json(user.theme), "timer": load_json(user.timer)}
+
+
+@router.patch("/prefs")
+async def patch_prefs(request: Request, db: Session = Depends(get_db)):
+    user = require_user(request, db)
+    body = await json_object(request)
+    if "theme" not in body and "timer" not in body:
+        raise ApiError("没有要修改的内容", 400)
+    try:
+        if "theme" in body:
+            theme = body.get("theme")
+            user.theme = None if theme is None else dump_json(read_theme(theme))
+        if "timer" in body:
+            user.timer = dump_json(merge_timer(load_json(user.timer), body.get("timer")))
+    except ValueError as exc:
+        raise ApiError(str(exc), 400) from None
+    user.updatedAt = utcnow()
+    db.commit()
     return {"ok": True}
 
 

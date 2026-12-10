@@ -119,6 +119,7 @@ export function TodoScreen() {
           添加
         </button>
       </form>
+      <DueReminder />
       {actionError ? (
         <p className="mt-3 text-sm text-rose-700 dark:text-rose-400">{actionError}</p>
       ) : null}
@@ -162,5 +163,34 @@ export function TodoScreen() {
         />
       </div>
     </AppFrame>
+  );
+}
+
+function DueReminder() {
+  const [permission, setPermission] = useState<NotificationPermission | "missing">("default");
+
+  useEffect(() => {
+    setPermission(typeof Notification === "undefined" ? "missing" : Notification.permission);
+  }, []);
+
+  if (permission === "missing") {
+    return null;
+  }
+  if (permission === "granted") {
+    return <p className="mb-4 text-sm text-zinc-500">到点会在这台浏览器提醒一次。</p>;
+  }
+  if (permission === "denied") {
+    return <p className="mb-4 text-sm text-zinc-500">浏览器没有允许提醒。过了时间的待办仍会列在「该做了」。</p>;
+  }
+  return (
+    <button
+      type="button"
+      className="mb-4 text-sm text-zinc-500 hover:text-zinc-950 dark:hover:text-zinc-50"
+      onClick={() => {
+        void Notification.requestPermission().then((next) => setPermission(next));
+      }}
+    >
+      开启到点提醒
+    </button>
   );
 }

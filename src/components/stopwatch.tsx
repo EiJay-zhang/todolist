@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useStoredJson } from "@/components/use-stored-json";
-
-const STORAGE_KEY = "todolist.stopwatch.v1";
+import { useSyncedJson } from "@/components/use-stored-json";
+import { STOPWATCH_STORAGE_KEY } from "@/lib/prefs";
 
 type Status = "idle" | "running" | "paused";
 
@@ -63,7 +62,7 @@ function currentMs(state: StopwatchState, now: number | null) {
 }
 
 export function Stopwatch() {
-  const [state, setState] = useStoredJson(STORAGE_KEY, initialState, parseState);
+  const [state, setState] = useSyncedJson(STOPWATCH_STORAGE_KEY, "stopwatch", initialState, parseState);
   const [now, setNow] = useState<number | null>(null);
 
   useEffect(() => {

@@ -7,17 +7,23 @@ import { CalendarBoard } from "@/components/calendar-board";
 import { useQuery } from "@/components/use-query";
 import { api, errorMessage } from "@/lib/client-api";
 import type { AnniversaryItem } from "@/lib/anniversaries";
+import type { CountdownItem } from "@/lib/countdowns";
+import type { SpanItem } from "@/lib/spans";
 import type { TodoItem, Urgency } from "@/lib/todos";
 
 type SessionResponse = { email: string | null };
 type TodoResponse = { todos: TodoItem[] };
 type AnniversaryResponse = { today: string; anniversaries: AnniversaryItem[] };
+type CountdownResponse = { countdowns: CountdownItem[] };
+type SpanResponse = { spans: SpanItem[] };
 
 export function CalendarScreen() {
   const router = useRouter();
   const session = useQuery<SessionResponse>("/api/auth/session");
   const todos = useQuery<TodoResponse>("/api/todos");
   const anniversaries = useQuery<AnniversaryResponse>("/api/anniversaries");
+  const countdowns = useQuery<CountdownResponse>("/api/countdowns");
+  const spans = useQuery<SpanResponse>("/api/spans");
   const [actionError, setActionError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -42,11 +48,13 @@ export function CalendarScreen() {
     (session.error && !session.data && session.error) ||
     (todos.error && !todos.data && todos.error) ||
     (anniversaries.error && !anniversaries.data && anniversaries.error) ||
+    (countdowns.error && !countdowns.data && countdowns.error) ||
+    (spans.error && !spans.data && spans.error) ||
     null;
   if (loadError) {
     return <p className="text-sm text-rose-700 dark:text-rose-400">{loadError}</p>;
   }
-  if (!session.data?.email || !todos.data || !anniversaries.data) {
+  if (!session.data?.email || !todos.data || !anniversaries.data || !countdowns.data || !spans.data) {
     return <p className="text-sm text-zinc-500">加载中…</p>;
   }
 
@@ -58,6 +66,8 @@ export function CalendarScreen() {
       <CalendarBoard
         todos={todos.data.todos}
         anniversaries={anniversaries.data.anniversaries}
+        countdowns={countdowns.data.countdowns}
+        spans={spans.data.spans}
         today={anniversaries.data.today}
         onCreate={(title, dueDate, dueTime) =>
           change(() =>

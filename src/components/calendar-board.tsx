@@ -3,6 +3,8 @@
 import { useState, type FormEvent } from "react";
 import { TodoGroups } from "@/components/todo-group";
 import { formatDayLabel, monthCells, occursOn } from "@/lib/dates";
+import type { CountdownItem } from "@/lib/countdowns";
+import type { SpanItem } from "@/lib/spans";
 import { urgencyTone, type TodoItem, type Urgency } from "@/lib/todos";
 
 const weekdays = ["一", "二", "三", "四", "五", "六", "日"];
@@ -10,6 +12,8 @@ const weekdays = ["一", "二", "三", "四", "五", "六", "日"];
 export function CalendarBoard({
   todos,
   anniversaries,
+  countdowns = [],
+  spans = [],
   today,
   onCreate,
   onToggle,
@@ -20,6 +24,8 @@ export function CalendarBoard({
 }: {
   todos: TodoItem[];
   anniversaries: { id: string; title: string; date: string }[];
+  countdowns?: CountdownItem[];
+  spans?: SpanItem[];
   today: string;
   onCreate: (title: string, dueDate: string, dueTime: string | null) => Promise<boolean>;
   onToggle: (todo: TodoItem) => Promise<boolean>;
@@ -82,6 +88,8 @@ export function CalendarBoard({
           {cells.map((cell) => {
             const mark = marks.get(cell.iso);
             const hasAnniversary = anniversaries.some((item) => occursOn(item.date, cell.iso));
+            const hasCountdown = countdowns.some((item) => item.date === cell.iso);
+            const hasSpan = spans.some((item) => item.startDate <= cell.iso && cell.iso <= item.endDate);
             const isSelected = cell.iso === selected;
             const isToday = cell.iso === today;
             return (
@@ -120,6 +128,12 @@ export function CalendarBoard({
                         isSelected ? "bg-amber-200 dark:bg-amber-700" : "bg-amber-500"
                       }`}
                     />
+                  ) : null}
+                  {hasCountdown ? (
+                    <span className={`size-1 rounded-full ${isSelected ? "bg-sky-200" : "bg-sky-500"}`} />
+                  ) : null}
+                  {hasSpan ? (
+                    <span className={`size-1 rounded-full ${isSelected ? "bg-violet-200" : "bg-violet-500"}`} />
                   ) : null}
                 </span>
               </button>
@@ -167,6 +181,28 @@ export function CalendarBoard({
             {dayAnniversaries.map((item) => (
               <li key={item.id}>纪念日 · {item.title}</li>
             ))}
+          </ul>
+        ) : null}
+        {countdowns.some((item) => item.date === selected) ? (
+          <ul className="space-y-1 text-sm">
+            {countdowns
+              .filter((item) => item.date === selected)
+              .map((item) => (
+                <li key={item.id}>
+                  倒计时 · {item.title} · {item.label}
+                </li>
+              ))}
+          </ul>
+        ) : null}
+        {spans.some((item) => item.startDate <= selected && selected <= item.endDate) ? (
+          <ul className="space-y-1 text-sm">
+            {spans
+              .filter((item) => item.startDate <= selected && selected <= item.endDate)
+              .map((item) => (
+                <li key={item.id}>
+                  跨度 · {item.title} · {item.label}
+                </li>
+              ))}
           </ul>
         ) : null}
         {dayTodos.length === 0 ? (

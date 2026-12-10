@@ -345,3 +345,54 @@ def test_spans_draw_a_range(client: TestClient):
     removed = client.delete(f"/api/spans/{item['id']}")
     assert removed.status_code == 200
     assert client.delete(f"/api/spans/{item['id']}").status_code == 404
+
+
+def test_prefs_keep_theme_and_merge_timer(client: TestClient):
+    client.post(
+        "/api/auth/setup",
+        json={"email": "me@example.com", "password": "password1", "confirm": "password1"},
+    )
+    assert client.get("/api/prefs").json() == {"theme": None, "timer": None}
+
+    theme = {"id": "paper", "color": "#c4a46c", "vars": {"--page": "#f3ecdf"}}
+    saved = client.patch("/api/prefs", json={"theme": theme})
+    assert saved.status_code == 200
+    countdown = {
+        "hours": 0,
+        "minutes": 1,
+        "seconds": 0,
+        "remainingMs": 60000,
+        "runningSince": None,
+        "status": "idle",
+    }
+    timed = client.patch("/api/prefs", json={"timer": {"countdown": countdown}})
+    assert timed.status_code == 200
+    prefs = client.get("/api/prefs").json()
+    assert prefs["theme"] == theme
+    assert prefs["timer"]["countdown"] == countdown
+    assert "stopwatch" not in prefs["timer"]
+
+    stopwatch = {"elapsedMs": 1200, "runningSince": None, "status": "paused", "laps": [400]}
+    merged = client.patch("/api/prefs", json={"timer": {"stopwatch": stopwatch}})
+    assert merged.status_code == 200
+    timer = client.get("/api/prefs").json()["timer"]
+    assert timer["countdown"] == countdown
+    assert timer["stopwatch"] == stopwatch
+
+    tinted = client.patch(
+        "/api/prefs",
+        json={
+            "theme": {
+                "id": "mist",
+                "color": "#6f8fbf",
+                "vars": {"--glow": "hsla(210 40% 58% / 0.42)", "--page": "hsl(210 20% 93%)"},
+            }
+        },
+    )
+    assert tinted.status_code == 200
+    assert client.get("/api/prefs").json()["theme"]["id"] == "mist"
+
+    kept = client.get("/api/prefs").json()["theme"]
+    rejected = client.patch("/api/prefs", json={"theme": {"id": "x", "color": "red", "vars": {}}})
+    assert rejected.status_code == 400
+    assert client.get("/api/prefs").json()["theme"] == kept
