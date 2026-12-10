@@ -66,28 +66,34 @@ export function AppFrame({
             <LogoutButton />
           </div>
         </div>
-        <nav
-          className="flex flex-wrap gap-1 rounded-full bg-zinc-100 p-1 dark:bg-zinc-950/60"
-          aria-label="模块"
-        >
-          {links.map((link) => {
-            const current = active === link.id;
-            return (
-              <Link
-                key={link.id}
-                href={link.href}
-                aria-current={current ? "page" : undefined}
-                className={`rounded-full px-3 py-1.5 text-sm transition ${
-                  current
-                    ? "bg-white font-medium text-zinc-950 shadow-sm dark:bg-zinc-50 dark:text-zinc-950"
-                    : "text-zinc-600 hover:bg-white/70 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-50"
-                }`}
-              >
-                {link.label}
-              </Link>
-            );
-          })}
-        </nav>
+        {active === "account" ? (
+          <Link href="/" className="text-sm text-zinc-500 hover:text-zinc-950 dark:hover:text-zinc-50">
+            返回
+          </Link>
+        ) : (
+          <nav
+            className="flex flex-wrap gap-1 rounded-full bg-zinc-100 p-1 dark:bg-zinc-950/60"
+            aria-label="模块"
+          >
+            {links.map((link) => {
+              const current = active === link.id;
+              return (
+                <Link
+                  key={link.id}
+                  href={link.href}
+                  aria-current={current ? "page" : undefined}
+                  className={`rounded-full px-3 py-1.5 text-sm transition ${
+                    current
+                      ? "bg-white font-medium text-zinc-950 shadow-sm dark:bg-zinc-50 dark:text-zinc-950"
+                      : "text-zinc-600 hover:bg-white/70 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-50"
+                  }`}
+                >
+                  {link.label}
+                </Link>
+              );
+            })}
+          </nav>
+        )}
       </header>
       {children}
     </div>

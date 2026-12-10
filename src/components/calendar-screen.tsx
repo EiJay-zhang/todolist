@@ -7,7 +7,7 @@ import { CalendarBoard } from "@/components/calendar-board";
 import { useQuery } from "@/components/use-query";
 import { api, errorMessage } from "@/lib/client-api";
 import type { AnniversaryItem } from "@/lib/anniversaries";
-import type { TodoItem } from "@/lib/todos";
+import type { TodoItem, Urgency } from "@/lib/todos";
 
 type SessionResponse = { email: string | null };
 type TodoResponse = { todos: TodoItem[] };
@@ -59,11 +59,11 @@ export function CalendarScreen() {
         todos={todos.data.todos}
         anniversaries={anniversaries.data.anniversaries}
         today={anniversaries.data.today}
-        onCreate={(title, dueDate) =>
+        onCreate={(title, dueDate, dueTime) =>
           change(() =>
             api("/api/todos", {
               method: "POST",
-              body: JSON.stringify({ title, dueDate }),
+              body: JSON.stringify({ title, dueDate, dueTime }),
             }),
           )
         }
@@ -84,6 +84,22 @@ export function CalendarScreen() {
           )
         }
         onDelete={(todo) => change(() => api(`/api/todos/${todo.id}`, { method: "DELETE" }))}
+        onUrgency={(todo, urgency: Urgency) =>
+          change(() =>
+            api(`/api/todos/${todo.id}`, {
+              method: "PATCH",
+              body: JSON.stringify({ urgency }),
+            }),
+          )
+        }
+        onSchedule={(todo, schedule) =>
+          change(() =>
+            api(`/api/todos/${todo.id}`, {
+              method: "PATCH",
+              body: JSON.stringify(schedule),
+            }),
+          )
+        }
       />
     </AppFrame>
   );

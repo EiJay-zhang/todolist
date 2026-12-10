@@ -6,7 +6,7 @@ import { AppFrame } from "@/components/app-frame";
 import { TodoGroups } from "@/components/todo-group";
 import { useQuery } from "@/components/use-query";
 import { api, errorMessage } from "@/lib/client-api";
-import type { TodoItem } from "@/lib/todos";
+import { urgencies, type TodoItem, type Urgency } from "@/lib/todos";
 
 type SessionResponse = { email: string | null; hasAccount: boolean };
 type TodoResponse = { todos: TodoItem[] };
@@ -44,6 +44,7 @@ export function TodoScreen() {
     const form = event.currentTarget;
     const payload = new FormData(form);
     const dueDate = String(payload.get("dueDate") ?? "");
+    const dueTime = String(payload.get("dueTime") ?? "");
     setPending(true);
     const created = await change(() =>
       api("/api/todos", {
@@ -51,6 +52,8 @@ export function TodoScreen() {
         body: JSON.stringify({
           title: payload.get("title"),
           dueDate: dueDate || null,
+          dueTime: dueTime || null,
+          urgency: payload.get("urgency"),
         }),
       }),
     );
@@ -73,7 +76,7 @@ export function TodoScreen() {
 
   return (
     <AppFrame email={session.data.email} title="待办" active="todos">
-      <form onSubmit={(event) => void onSubmit(event)} className="flex flex-col gap-2 sm:flex-row">
+      <form onSubmit={(event) => void onSubmit(event)} className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
         <label htmlFor="title" className="sr-only">
           新待办
         </label>
@@ -88,7 +91,26 @@ export function TodoScreen() {
         <label htmlFor="dueDate" className="sr-only">
           日期
         </label>
-        <input id="dueDate" name="dueDate" type="date" className={fieldClass} />
+        <input id="dueDate" name="dueDate" type="date" aria-label="日期" className={fieldClass} />
+        <label htmlFor="dueTime" className="sr-only">
+          时间
+        </label>
+        <input id="dueTime" name="dueTime" type="time" aria-label="时间" className={fieldClass} />
+        <label htmlFor="urgency" className="sr-only">
+          紧急程度
+        </label>
+        <select
+          id="urgency"
+          name="urgency"
+          defaultValue="normal"
+          className="rounded-xl border border-zinc-200 bg-white/90 px-3 py-2 text-sm shadow-sm outline-none transition focus:border-zinc-400 focus:ring-4 focus:ring-zinc-200/80 dark:border-zinc-800 dark:bg-zinc-950 dark:focus:ring-zinc-800"
+        >
+          {urgencies.map((item) => (
+            <option key={item.id} value={item.id}>
+              {item.label}
+            </option>
+          ))}
+        </select>
         <button
           type="submit"
           disabled={pending}
@@ -121,6 +143,22 @@ export function TodoScreen() {
             )
           }
           onDelete={(todo) => change(() => api(`/api/todos/${todo.id}`, { method: "DELETE" }))}
+          onUrgency={(todo, urgency: Urgency) =>
+            change(() =>
+              api(`/api/todos/${todo.id}`, {
+                method: "PATCH",
+                body: JSON.stringify({ urgency }),
+              }),
+            )
+          }
+          onSchedule={(todo, schedule) =>
+            change(() =>
+              api(`/api/todos/${todo.id}`, {
+                method: "PATCH",
+                body: JSON.stringify(schedule),
+              }),
+            )
+          }
         />
       </div>
     </AppFrame>

@@ -1,9 +1,10 @@
 import re
-from datetime import date
+from datetime import date, time
 from typing import Optional
 
 _EMAIL = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
 _DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_CLOCK = re.compile(r"^(\d{2}):(\d{2})(?::\d{2})?$")
 
 
 def normalize_email(value: object) -> str:
@@ -57,3 +58,19 @@ def parse_date(value: object, required: bool) -> Optional[date]:
         return date(year, month, day)
     except ValueError:
         raise ValueError("请选择有效日期") from None
+
+
+def parse_time(value: object, required: bool) -> Optional[time]:
+    if value is None or value == "":
+        if required:
+            raise ValueError("请选择时间")
+        return None
+    if not isinstance(value, str):
+        raise ValueError("请选择有效时间")
+    match = _CLOCK.fullmatch(value)
+    if match is None:
+        raise ValueError("请选择有效时间")
+    hour, minute = int(match.group(1)), int(match.group(2))
+    if hour > 23 or minute > 59:
+        raise ValueError("请选择有效时间")
+    return time(hour, minute)

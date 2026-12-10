@@ -1,7 +1,10 @@
 "use client";
 
-import { DeleteTodoButton, TodoTitle } from "@/components/todo-row";
-import type { TodoItem } from "@/lib/todos";
+import { DeleteTodoButton, TodoTitle, UrgencySelect } from "@/components/todo-row";
+import { urgencyTone, type TodoItem, type Urgency } from "@/lib/todos";
+
+const whenClass =
+  "shrink-0 rounded-xl border border-zinc-200 bg-white/90 px-2 py-1 text-xs text-zinc-700 shadow-sm outline-none disabled:opacity-50 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200";
 
 export function TodoGroups({
   todos,
@@ -9,12 +12,16 @@ export function TodoGroups({
   onToggle,
   onSave,
   onDelete,
+  onUrgency,
+  onSchedule,
 }: {
   todos: TodoItem[];
   showDate?: boolean;
   onToggle: (todo: TodoItem) => Promise<boolean>;
   onSave: (todo: TodoItem, title: string) => Promise<boolean>;
   onDelete: (todo: TodoItem) => Promise<boolean>;
+  onUrgency: (todo: TodoItem, urgency: Urgency) => Promise<boolean>;
+  onSchedule: (todo: TodoItem, schedule: { dueDate?: string | null; dueTime?: string | null }) => Promise<boolean>;
 }) {
   const open = todos.filter((todo) => !todo.done);
   const done = todos.filter((todo) => todo.done);
@@ -33,6 +40,8 @@ export function TodoGroups({
         onToggle={onToggle}
         onSave={onSave}
         onDelete={onDelete}
+        onUrgency={onUrgency}
+        onSchedule={onSchedule}
       />
       <TodoGroup
         title="已完成"
@@ -42,6 +51,8 @@ export function TodoGroups({
         onToggle={onToggle}
         onSave={onSave}
         onDelete={onDelete}
+        onUrgency={onUrgency}
+        onSchedule={onSchedule}
       />
     </div>
   );
@@ -55,6 +66,8 @@ function TodoGroup({
   onToggle,
   onSave,
   onDelete,
+  onUrgency,
+  onSchedule,
 }: {
   title: string;
   todos: TodoItem[];
@@ -63,6 +76,8 @@ function TodoGroup({
   onToggle: (todo: TodoItem) => Promise<boolean>;
   onSave: (todo: TodoItem, title: string) => Promise<boolean>;
   onDelete: (todo: TodoItem) => Promise<boolean>;
+  onUrgency: (todo: TodoItem, urgency: Urgency) => Promise<boolean>;
+  onSchedule: (todo: TodoItem, schedule: { dueDate?: string | null; dueTime?: string | null }) => Promise<boolean>;
 }) {
   return (
     <section className="space-y-3">
@@ -77,7 +92,12 @@ function TodoGroup({
       ) : (
         <ul className="overflow-hidden rounded-2xl border border-zinc-200 bg-white/60 dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-950/40">
           {todos.map((todo) => (
-            <li key={todo.id} className="flex items-center gap-3 border-b border-zinc-200 px-3 py-3 last:border-b-0 dark:border-zinc-800">
+            <li
+              key={todo.id}
+              className={`flex flex-wrap items-center gap-3 border-b border-l-4 border-zinc-200 px-3 py-3 last:border-b-0 dark:border-zinc-800 ${
+                todo.done ? urgencyTone[todo.urgency].edge : urgencyTone[todo.urgency].row
+              }`}
+            >
               <button
                 type="button"
                 onClick={() => void onToggle(todo)}
@@ -98,11 +118,32 @@ function TodoGroup({
                   onSave={(title) => onSave(todo, title)}
                 />
               </div>
-              {showDate && todo.dueDate ? (
-                <span className="shrink-0 font-mono text-xs text-zinc-400">
-                  {todo.dueDate.slice(5)}
-                </span>
+              <UrgencySelect value={todo.urgency} onChange={(urgency) => void onUrgency(todo, urgency)} />
+              {showDate ? (
+                <input
+                  type="date"
+                  aria-label="日期"
+                  value={todo.dueDate ?? ""}
+                  onChange={(event) => {
+                    const dueDate = event.target.value || null;
+                    void onSchedule(todo, { dueDate, dueTime: dueDate ? todo.dueTime : null });
+                  }}
+                  className={whenClass}
+                />
               ) : null}
+              <input
+                type="time"
+                aria-label="时间"
+                value={todo.dueTime ?? ""}
+                disabled={showDate && !todo.dueDate}
+                onChange={(event) => {
+                  void onSchedule(todo, {
+                    dueDate: todo.dueDate,
+                    dueTime: event.target.value || null,
+                  });
+                }}
+                className={whenClass}
+              />
               <DeleteTodoButton onDelete={() => onDelete(todo)} />
             </li>
           ))}

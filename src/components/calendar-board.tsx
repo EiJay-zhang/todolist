@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { TodoGroups } from "@/components/todo-group";
 import { formatDayLabel, monthCells, occursOn } from "@/lib/dates";
-import type { TodoItem } from "@/lib/todos";
+import { urgencyTone, type TodoItem, type Urgency } from "@/lib/todos";
 
 const weekdays = ["一", "二", "三", "四", "五", "六", "日"];
 
@@ -15,14 +15,18 @@ export function CalendarBoard({
   onToggle,
   onSave,
   onDelete,
+  onUrgency,
+  onSchedule,
 }: {
   todos: TodoItem[];
   anniversaries: { id: string; title: string; date: string }[];
   today: string;
-  onCreate: (title: string, dueDate: string) => Promise<boolean>;
+  onCreate: (title: string, dueDate: string, dueTime: string | null) => Promise<boolean>;
   onToggle: (todo: TodoItem) => Promise<boolean>;
   onSave: (todo: TodoItem, title: string) => Promise<boolean>;
   onDelete: (todo: TodoItem) => Promise<boolean>;
+  onUrgency: (todo: TodoItem, urgency: Urgency) => Promise<boolean>;
+  onSchedule: (todo: TodoItem, schedule: { dueDate?: string | null; dueTime?: string | null }) => Promise<boolean>;
 }) {
   const [year, month] = today.split("-").map(Number);
   const [cursor, setCursor] = useState({ year, month });
@@ -31,14 +35,17 @@ export function CalendarBoard({
   const cells = monthCells(cursor.year, cursor.month);
   const dayTodos = todos.filter((todo) => todo.dueDate === selected);
   const dayAnniversaries = anniversaries.filter((item) => occursOn(item.date, selected));
-  const marks = new Map<string, { open: number }>();
+  const marks = new Map<string, { open: number; urgency: Urgency }>();
   for (const todo of todos) {
     if (!todo.dueDate) {
       continue;
     }
-    const current = marks.get(todo.dueDate) ?? { open: 0 };
+    const current = marks.get(todo.dueDate) ?? { open: 0, urgency: "normal" as Urgency };
     if (!todo.done) {
       current.open += 1;
+      if (todo.urgency === "urgent" || (todo.urgency === "high" && current.urgency !== "urgent")) {
+        current.urgency = todo.urgency;
+      }
     }
     marks.set(todo.dueDate, current);
   }
@@ -97,12 +104,12 @@ export function CalendarBoard({
                   {mark ? (
                     <span
                       className={`size-1 rounded-full ${
-                        mark.open > 0
-                          ? isSelected
+                        isSelected
+                          ? mark.open > 0
                             ? "bg-white dark:bg-zinc-950"
-                            : "bg-emerald-600"
-                          : isSelected
-                            ? "bg-white/70"
+                            : "bg-white/70"
+                          : mark.open > 0
+                            ? urgencyTone[mark.urgency].dot
                             : "bg-zinc-400"
                       }`}
                     />
@@ -125,7 +132,7 @@ export function CalendarBoard({
         <h2 className="text-sm font-medium">{formatDayLabel(selected)}</h2>
         <form
           onSubmit={(event) => void submitDayTodo(event, selected, onCreate)}
-          className="flex gap-2"
+          className="flex flex-wrap gap-2"
         >
           <label htmlFor="calendar-title" className="sr-only">
             这一天的待办
@@ -137,6 +144,16 @@ export function CalendarBoard({
             maxLength={200}
             placeholder="这一天要做的事"
             className="min-w-0 flex-1 rounded-xl border border-zinc-200 bg-white/90 px-3 py-2 text-sm shadow-sm outline-none transition focus:border-zinc-400 focus:ring-4 focus:ring-zinc-200/80 dark:border-zinc-800 dark:bg-zinc-950 dark:focus:ring-zinc-800"
+          />
+          <label htmlFor="calendar-time" className="sr-only">
+            时间
+          </label>
+          <input
+            id="calendar-time"
+            name="dueTime"
+            type="time"
+            aria-label="时间"
+            className="rounded-xl border border-zinc-200 bg-white/90 px-3 py-2 text-sm shadow-sm outline-none transition focus:border-zinc-400 focus:ring-4 focus:ring-zinc-200/80 dark:border-zinc-800 dark:bg-zinc-950 dark:focus:ring-zinc-800"
           />
           <button
             type="submit"
@@ -160,6 +177,8 @@ export function CalendarBoard({
             onToggle={onToggle}
             onSave={onSave}
             onDelete={onDelete}
+            onUrgency={onUrgency}
+            onSchedule={onSchedule}
           />
         )}
       </section>
@@ -170,12 +189,14 @@ export function CalendarBoard({
 async function submitDayTodo(
   event: FormEvent<HTMLFormElement>,
   dueDate: string,
-  onCreate: (title: string, dueDate: string) => Promise<boolean>,
+  onCreate: (title: string, dueDate: string, dueTime: string | null) => Promise<boolean>,
 ) {
   event.preventDefault();
   const form = event.currentTarget;
-  const title = String(new FormData(form).get("title") ?? "");
-  const created = await onCreate(title, dueDate);
+  const payload = new FormData(form);
+  const title = String(payload.get("title") ?? "");
+  const dueTime = String(payload.get("dueTime") ?? "");
+  const created = await onCreate(title, dueDate, dueTime || null);
   if (created) {
     form.reset();
   }

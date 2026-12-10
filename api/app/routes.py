@@ -27,8 +27,8 @@ from app.security import (
     set_session_cookie,
     setup_account,
 )
-from app.todos import create_todo, delete_todo, list_todos, update_todo
-from app.validators import normalize_email, parse_date, read_body, read_password, read_title
+from app.todos import create_todo, delete_todo, list_todos, read_urgency, update_todo
+from app.validators import normalize_email, parse_date, parse_time, read_body, read_password, read_title
 
 router = APIRouter()
 _ID = re.compile(r"^[A-Za-z0-9]+$")
@@ -113,9 +113,13 @@ async def post_todo(request: Request, response: Response, db: Session = Depends(
         raise ApiError("请填写待办", 400)
     try:
         due_date = parse_date(body.get("dueDate"), required=False)
+        due_time = parse_time(body.get("dueTime"), required=False)
+        urgency = read_urgency(body.get("urgency"), default=True)
     except ValueError as exc:
         raise ApiError(str(exc), 400) from None
-    todo = create_todo(db, user.id, title, due_date)
+    if due_time is not None and due_date is None:
+        raise ApiError("请先选择日期", 400)
+    todo = create_todo(db, user.id, title, due_date, due_time, urgency)
     response.status_code = 201
     return {"todo": todo}
 
@@ -137,9 +141,25 @@ async def patch_todo(todo_id: str, request: Request, db: Session = Depends(get_d
         if not isinstance(done, bool):
             raise ApiError("完成状态不正确", 400)
         fields["done"] = done
-    if "title" not in fields and "done" not in fields:
+    if "urgency" in body:
+        try:
+            fields["urgency"] = read_urgency(body.get("urgency"), default=False)
+        except ValueError as exc:
+            raise ApiError(str(exc), 400) from None
+    if "dueDate" in body or "dueTime" in body:
+        try:
+            if "dueDate" in body:
+                fields["dueDate"] = parse_date(body.get("dueDate"), required=False)
+            if "dueTime" in body:
+                fields["dueTime"] = parse_time(body.get("dueTime"), required=False)
+        except ValueError as exc:
+            raise ApiError(str(exc), 400) from None
+    if not fields:
         raise ApiError("没有要修改的内容", 400)
-    todo = update_todo(db, user.id, todo_id, fields)
+    try:
+        todo = update_todo(db, user.id, todo_id, fields)
+    except ValueError as exc:
+        raise ApiError(str(exc), 400) from None
     if todo is None:
         raise ApiError("找不到这条待办", 404)
     return {"todo": todo}

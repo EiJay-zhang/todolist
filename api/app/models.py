@@ -1,8 +1,9 @@
 from datetime import date as DateValue
 from datetime import datetime
+from datetime import time as TimeValue
 from typing import Optional
 
-from sqlalchemy import Boolean, Date, DateTime, ForeignKey, String, Text
+from sqlalchemy import Boolean, Date, DateTime, ForeignKey, String, Text, Time
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -27,6 +28,8 @@ class Todo(Base):
     title: Mapped[str] = mapped_column(String, nullable=False)
     done: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     dueDate: Mapped[Optional[DateValue]] = mapped_column(Date, nullable=True)
+    dueTime: Mapped[Optional[TimeValue]] = mapped_column(Time, nullable=True)
+    urgency: Mapped[str] = mapped_column(String, nullable=False, default="normal")
     createdAt: Mapped[datetime] = mapped_column(DateTime, nullable=False)
     updatedAt: Mapped[datetime] = mapped_column(DateTime, nullable=False)
     userId: Mapped[str] = mapped_column(ForeignKey("User.id", ondelete="CASCADE"), nullable=False)

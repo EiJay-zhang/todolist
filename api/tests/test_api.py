@@ -64,6 +64,16 @@ def test_setup_login_todos_and_anniversaries(client: TestClient):
     assert item["title"] == "买菜"
     assert item["done"] is False
     assert item["dueDate"] == "2026-12-10"
+    assert item["dueTime"] is None
+    assert item["urgency"] == "normal"
+
+    missing_day = client.post("/api/todos", json={"title": "只有钟点", "dueTime": "09:30"})
+    assert missing_day.status_code == 400
+    bad_time = client.post("/api/todos", json={"title": "坏钟点", "dueDate": "2026-12-10", "dueTime": "25:00"})
+    assert bad_time.status_code == 400
+
+    invalid_urgency = client.post("/api/todos", json={"title": "乱标", "urgency": "asap"})
+    assert invalid_urgency.status_code == 400
 
     listed = client.get("/api/todos")
     assert listed.status_code == 200
@@ -73,6 +83,8 @@ def test_setup_login_todos_and_anniversaries(client: TestClient):
     assert renamed.json()["todo"]["title"] == "买水果"
     toggled = client.patch(f"/api/todos/{item['id']}", json={"done": True})
     assert toggled.json()["todo"]["done"] is True
+    marked = client.patch(f"/api/todos/{item['id']}", json={"urgency": "urgent"})
+    assert marked.json()["todo"]["urgency"] == "urgent"
 
     bad_date = client.post("/api/anniversaries", json={"title": "坏日期", "date": "2026-02-31"})
     assert bad_date.status_code == 400
@@ -104,6 +116,41 @@ def test_setup_login_todos_and_anniversaries(client: TestClient):
     logged = client.post("/api/auth/login", json={"email": "me@example.com", "password": "password1"})
     assert logged.status_code == 200
     assert client.get("/api/todos").json() == {"todos": []}
+
+
+def test_open_todos_put_urgent_first(client: TestClient):
+    client.post(
+        "/api/auth/setup",
+        json={"email": "me@example.com", "password": "password1", "confirm": "password1"},
+    )
+    client.post("/api/todos", json={"title": "后做", "urgency": "normal"})
+    client.post("/api/todos", json={"title": "先做", "urgency": "urgent"})
+    client.post("/api/todos", json={"title": "接着", "urgency": "high"})
+    titles = [entry["title"] for entry in client.get("/api/todos").json()["todos"]]
+    assert titles == ["先做", "接着", "后做"]
+
+
+def test_todo_time_is_a_clock_time(client: TestClient):
+    client.post(
+        "/api/auth/setup",
+        json={"email": "me@example.com", "password": "password1", "confirm": "password1"},
+    )
+    later = client.post(
+        "/api/todos",
+        json={"title": "晚上", "dueDate": "2026-12-10", "dueTime": "18:00", "urgency": "normal"},
+    )
+    assert later.status_code == 201
+    earlier = client.post(
+        "/api/todos",
+        json={"title": "早上", "dueDate": "2026-12-10", "dueTime": "09:05"},
+    )
+    assert earlier.json()["todo"]["dueTime"] == "09:05"
+    titles = [entry["title"] for entry in client.get("/api/todos").json()["todos"]]
+    assert titles == ["早上", "晚上"]
+
+    cleared = client.patch(f"/api/todos/{earlier.json()['todo']['id']}", json={"dueTime": ""})
+    assert cleared.status_code == 200
+    assert cleared.json()["todo"]["dueTime"] is None
 
 
 def test_change_email_and_password(client: TestClient):

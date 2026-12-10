@@ -2,6 +2,30 @@
 
 import { useState, type FormEvent } from "react";
 import { errorMessage } from "@/lib/client-api";
+import { urgencies, urgencyTone, type Urgency } from "@/lib/todos";
+
+export function UrgencySelect({
+  value,
+  onChange,
+}: {
+  value: Urgency;
+  onChange: (urgency: Urgency) => void;
+}) {
+  return (
+    <select
+      aria-label="紧急程度"
+      value={value}
+      onChange={(event) => onChange(event.target.value as Urgency)}
+      className={`shrink-0 rounded-full border px-2 py-1 text-xs font-medium shadow-sm outline-none ${urgencyTone[value].badge}`}
+    >
+      {urgencies.map((item) => (
+        <option key={item.id} value={item.id}>
+          {item.label}
+        </option>
+      ))}
+    </select>
+  );
+}
 
 export function TodoTitle({
   title,
