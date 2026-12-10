@@ -396,3 +396,175 @@ def test_prefs_keep_theme_and_merge_timer(client: TestClient):
     rejected = client.patch("/api/prefs", json={"theme": {"id": "x", "color": "red", "vars": {}}})
     assert rejected.status_code == 400
     assert client.get("/api/prefs").json()["theme"] == kept
+
+
+def test_guides(client: TestClient):
+    blocked = client.get("/api/guides")
+    assert blocked.status_code == 401
+
+    client.post(
+        "/api/auth/setup",
+        json={"email": "me@example.com", "password": "password1", "confirm": "password1"},
+    )
+
+    missing = client.post("/api/guides", json={"title": "   ", "kind": "guide"})
+    assert missing.status_code == 400
+    assert missing.json()["error"] == "请填写标题"
+
+    bad_kind = client.post("/api/guides", json={"title": "京都", "kind": "trip"})
+    assert bad_kind.status_code == 400
+    assert bad_kind.json()["error"] == "请选择攻略或计划"
+
+    reversed_dates = client.post(
+        "/api/guides",
+        json={"title": "京都", "kind": "plan", "startDate": "2026-12-20", "endDate": "2026-12-10"},
+    )
+    assert reversed_dates.status_code == 400
+    assert reversed_dates.json()["error"] == "结束日期不能早于开始日期"
+
+    end_only = client.post("/api/guides", json={"title": "京都", "kind": "plan", "endDate": "2026-12-10"})
+    assert end_only.status_code == 400
+
+    long_place = client.post("/api/guides", json={"title": "京都", "kind": "guide", "place": "城" * 81})
+    assert long_place.status_code == 400
+
+    created = client.post(
+        "/api/guides",
+        json={
+            "title": "  岚山散步  ",
+            "kind": "guide",
+            "place": "  京都  ",
+            "startDate": "2026-12-01",
+            "body": "  先坐火车\n再走路  ",
+        },
+    )
+    assert created.status_code == 201
+    item = created.json()["guide"]
+    assert item["title"] == "岚山散步"
+    assert item["kind"] == "guide"
+    assert item["place"] == "京都"
+    assert item["startDate"] == "2026-12-01"
+    assert item["endDate"] is None
+    assert item["body"] == "先坐火车\n再走路"
+    assert item["stops"] == []
+
+    plan = client.post(
+        "/api/guides",
+        json={
+            "title": "奈良一日",
+            "kind": "plan",
+            "place": "奈良",
+            "startDate": "2026-12-20",
+            "endDate": "2026-12-20",
+            "body": "看鹿",
+        },
+    )
+    assert plan.status_code == 201
+    trip = plan.json()["guide"]
+
+    loose = client.post("/api/guides", json={"title": "还没定", "kind": "plan", "body": ""})
+    assert loose.status_code == 201
+    pending = loose.json()["guide"]
+    assert pending["startDate"] is None
+    assert pending["place"] == ""
+    assert pending["stops"] == []
+
+    titles = [entry["title"] for entry in client.get("/api/guides").json()["guides"]]
+    assert titles == ["奈良一日", "岚山散步", "还没定"]
+
+    renamed = client.patch(
+        f"/api/guides/{item['id']}",
+        json={"title": "岚山和清水寺", "place": "京都", "endDate": "2026-12-02", "body": "两天"},
+    )
+    assert renamed.status_code == 200
+    assert renamed.json()["guide"]["title"] == "岚山和清水寺"
+    assert renamed.json()["guide"]["endDate"] == "2026-12-02"
+    assert renamed.json()["guide"]["startDate"] == "2026-12-01"
+
+    cleared = client.patch(f"/api/guides/{trip['id']}", json={"startDate": None, "endDate": None, "kind": "guide"})
+    assert cleared.status_code == 200
+    assert cleared.json()["guide"]["kind"] == "guide"
+    assert cleared.json()["guide"]["startDate"] is None
+
+    empty_patch = client.patch(f"/api/guides/{item['id']}", json={})
+    assert empty_patch.status_code == 400
+
+    removed = client.delete(f"/api/guides/{item['id']}")
+    assert removed.status_code == 200
+    missing_guide = client.delete("/api/guides/doesnotexist")
+    assert missing_guide.status_code == 404
+    left = [entry["id"] for entry in client.get("/api/guides").json()["guides"]]
+    assert item["id"] not in left
+    assert pending["id"] in left
+    assert trip["id"] in left
+
+
+def test_guide_stops(client: TestClient):
+    client.post(
+        "/api/auth/setup",
+        json={"email": "me@example.com", "password": "password1", "confirm": "password1"},
+    )
+
+    bad = client.post("/api/guides", json={"title": "京都", "kind": "guide", "stops": "京都站"})
+    assert bad.status_code == 400
+    assert bad.json()["error"] == "动线不正确"
+
+    missing_name = client.post(
+        "/api/guides",
+        json={"title": "京都", "kind": "guide", "stops": [{"name": "  ", "via": "步行"}]},
+    )
+    assert missing_name.status_code == 400
+    assert missing_name.json()["error"] == "请填写地方"
+
+    bad_time = client.post(
+        "/api/guides",
+        json={"title": "京都", "kind": "guide", "stops": [{"name": "京都站", "time": "25:00"}]},
+    )
+    assert bad_time.status_code == 400
+
+    too_many = client.post(
+        "/api/guides",
+        json={"title": "京都", "kind": "guide", "stops": [{"name": f"站{index}"} for index in range(31)]},
+    )
+    assert too_many.status_code == 400
+
+    created = client.post(
+        "/api/guides",
+        json={
+            "title": "岚山",
+            "kind": "guide",
+            "place": "京都",
+            "stops": [
+                {"name": " 京都站 ", "via": "忽略", "time": "09:00"},
+                {"name": " ", "via": ""},
+                {"name": "岚山", "via": " 岚电 ", "time": "10:30"},
+                {"name": "渡月桥", "via": "步行"},
+            ],
+        },
+    )
+    assert created.status_code == 201
+    item = created.json()["guide"]
+    route = [
+        {"name": "京都站", "time": "09:00", "via": ""},
+        {"name": "岚山", "time": "10:30", "via": "岚电"},
+        {"name": "渡月桥", "time": "", "via": "步行"},
+    ]
+    assert item["stops"] == route
+
+    kept = client.patch(f"/api/guides/{item['id']}", json={"title": "岚山一日"})
+    assert kept.status_code == 200
+    assert kept.json()["guide"]["stops"] == route
+
+    replaced = client.patch(
+        f"/api/guides/{item['id']}",
+        json={"stops": [{"name": "渡月桥", "time": "12:00", "via": ""}, {"name": "竹林", "via": "步行回去"}]},
+    )
+    assert replaced.status_code == 200
+    assert replaced.json()["guide"]["stops"] == [
+        {"name": "渡月桥", "time": "12:00", "via": ""},
+        {"name": "竹林", "time": "", "via": "步行回去"},
+    ]
+
+    cleared = client.patch(f"/api/guides/{item['id']}", json={"stops": []})
+    assert cleared.status_code == 200
+    assert cleared.json()["guide"]["stops"] == []

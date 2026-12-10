@@ -13,6 +13,7 @@ from app.countdowns import create_countdown, delete_countdown, list_countdowns, 
 from app.dates import today_iso
 from app.db import get_db
 from app.errors import ApiError
+from app.guides import create_guide, delete_guide, list_guides, read_stops, update_guide
 from app.memos import create_memo, delete_memo, list_memos, update_memo
 from app.prefs import dump_json, load_json, merge_timer, read_theme
 from app.todos import utcnow
@@ -30,7 +31,15 @@ from app.security import (
     setup_account,
 )
 from app.todos import create_todo, delete_todo, list_todos, read_urgency, update_todo
-from app.validators import normalize_email, parse_date, parse_time, read_body, read_password, read_title
+from app.validators import (
+    normalize_email,
+    parse_date,
+    parse_time,
+    read_body,
+    read_password,
+    read_place,
+    read_title,
+)
 
 router = APIRouter()
 _ID = re.compile(r"^[A-Za-z0-9]+$")
@@ -433,4 +442,110 @@ def remove_memo(memo_id: str, request: Request, db: Session = Depends(get_db)):
         raise ApiError("找不到这条备忘录", 404)
     if not delete_memo(db, user.id, memo_id):
         raise ApiError("找不到这条备忘录", 404)
+    return {"ok": True}
+
+
+_GUIDE_KINDS = {"guide", "plan"}
+
+
+def _guide_kind(value: object) -> str:
+    if not isinstance(value, str) or value not in _GUIDE_KINDS:
+        raise ApiError("请选择攻略或计划", 400)
+    return value
+
+
+def _guide_place(value: object) -> str:
+    try:
+        return read_place(value)
+    except ValueError as exc:
+        raise ApiError(str(exc), 400) from None
+
+
+def _optional_date(value: object):
+    try:
+        return parse_date(value, required=False)
+    except ValueError as exc:
+        raise ApiError(str(exc), 400) from None
+
+
+def _guide_stops(value: object):
+    try:
+        return read_stops(value)
+    except ValueError as exc:
+        raise ApiError(str(exc), 400) from None
+
+
+@router.get("/guides")
+def get_guides(request: Request, db: Session = Depends(get_db)):
+    user = require_user(request, db)
+    return {"guides": list_guides(db, user.id)}
+
+
+@router.post("/guides")
+async def post_guide(request: Request, response: Response, db: Session = Depends(get_db)):
+    user = require_user(request, db)
+    body = await json_object(request)
+    title = read_title(body.get("title"))
+    if not title:
+        raise ApiError("请填写标题", 400)
+    try:
+        guide = create_guide(
+            db,
+            user.id,
+            _guide_kind(body.get("kind")),
+            title,
+            _guide_place(body.get("place")),
+            _optional_date(body.get("startDate")),
+            _optional_date(body.get("endDate")),
+            _memo_body(body.get("body")),
+            _guide_stops(body.get("stops")),
+        )
+    except ValueError as exc:
+        raise ApiError(str(exc), 400) from None
+    response.status_code = 201
+    return {"guide": guide}
+
+
+@router.patch("/guides/{guide_id}")
+async def patch_guide(guide_id: str, request: Request, db: Session = Depends(get_db)):
+    user = require_user(request, db)
+    if not _valid_id(guide_id):
+        raise ApiError("找不到这条笔记", 404)
+    body = await json_object(request)
+    fields: dict[str, object] = {}
+    if "kind" in body:
+        fields["kind"] = _guide_kind(body.get("kind"))
+    if "title" in body:
+        title = read_title(body.get("title"))
+        if not title:
+            raise ApiError("请填写标题", 400)
+        fields["title"] = title
+    if "place" in body:
+        fields["place"] = _guide_place(body.get("place"))
+    if "body" in body:
+        fields["body"] = _memo_body(body.get("body"))
+    if "startDate" in body:
+        fields["startDate"] = _optional_date(body.get("startDate"))
+    if "endDate" in body:
+        fields["endDate"] = _optional_date(body.get("endDate"))
+    if "stops" in body:
+        fields["stops"] = _guide_stops(body.get("stops"))
+    if not fields:
+        raise ApiError("没有要修改的内容", 400)
+    try:
+        guide = update_guide(db, user.id, guide_id, fields)
+    except ValueError as exc:
+        raise ApiError(str(exc), 400) from None
+    if guide is None:
+        raise ApiError("找不到这条笔记", 404)
+    return {"guide": guide}
+
+
+@router.delete("/guides/{guide_id}")
+def remove_guide(guide_id: str, request: Request, db: Session = Depends(get_db)):
+    user = require_user(request, db)
+    if not _valid_id(guide_id):
+        raise ApiError("找不到这条笔记", 404)
+    if not delete_guide(db, user.id, guide_id):
+        raise ApiError("找不到这条笔记", 404)
     return {"ok": True}

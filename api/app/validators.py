@@ -35,6 +35,17 @@ def read_title(value: object) -> str:
     return value.strip()[:200]
 
 
+def read_place(value: object) -> str:
+    if value is None:
+        return ""
+    if not isinstance(value, str):
+        raise ValueError("地点不正确")
+    text = value.strip()
+    if len(text) > 80:
+        raise ValueError("地点不能超过 80 字")
+    return text
+
+
 def read_body(value: object) -> str:
     if value is None:
         return ""

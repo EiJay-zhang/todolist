@@ -9,6 +9,7 @@ import { RETURN_STORAGE_KEY } from "@/lib/prefs";
 const links = [
   { href: "/", id: "todos", label: "待办" },
   { href: "/memo", id: "memo", label: "备忘录" },
+  { href: "/guides", id: "guides", label: "攻略" },
   { href: "/days/anniversary", id: "days", label: "日子" },
   { href: "/calendar", id: "calendar", label: "日历" },
   { href: "/timer", id: "timer", label: "计时" },
@@ -119,5 +120,5 @@ export function AppFrame({
 }
 
 function isModulePath(pathname: string) {
-  return pathname === "/" || /^\/(memo|calendar|timer|days)(\/|$)/.test(pathname);
+  return pathname === "/" || /^\/(memo|guides|calendar|timer|days)(\/|$)/.test(pathname);
 }

@@ -80,3 +80,19 @@ class Memo(Base):
     createdAt: Mapped[datetime] = mapped_column(DateTime, nullable=False)
     updatedAt: Mapped[datetime] = mapped_column(DateTime, nullable=False)
     userId: Mapped[str] = mapped_column(ForeignKey("User.id", ondelete="CASCADE"), nullable=False)
+
+
+class Guide(Base):
+    __tablename__ = "Guide"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    kind: Mapped[str] = mapped_column(String, nullable=False)
+    title: Mapped[str] = mapped_column(String, nullable=False)
+    place: Mapped[str] = mapped_column(String, nullable=False)
+    startDate: Mapped[Optional[DateValue]] = mapped_column(Date, nullable=True)
+    endDate: Mapped[Optional[DateValue]] = mapped_column(Date, nullable=True)
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+    stops: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    createdAt: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    updatedAt: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    userId: Mapped[str] = mapped_column(ForeignKey("User.id", ondelete="CASCADE"), nullable=False)
