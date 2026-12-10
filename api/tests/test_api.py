@@ -1,0 +1,300 @@
+import pytest
+from fastapi.testclient import TestClient
+
+
+@pytest.fixture
+def client(tmp_path, monkeypatch):
+    monkeypatch.setenv("AUTH_SECRET", "test-secret-must-be-32-characters-min")
+    monkeypatch.setenv("COOKIE_SECURE", "false")
+    monkeypatch.setenv("DATABASE_URL", f"sqlite+pysqlite:///{tmp_path}/app.db")
+    from app import db as db_module
+
+    db_module.reset()
+    from app.main import app
+
+    with TestClient(app) as test_client:
+        yield test_client
+    db_module.reset()
+
+
+def test_setup_login_todos_and_anniversaries(client: TestClient):
+    session = client.get("/api/auth/session")
+    assert session.status_code == 200
+    assert session.json() == {"email": None, "hasAccount": False}
+    assert session.headers["cache-control"] == "no-store"
+
+    blocked = client.get("/api/todos")
+    assert blocked.status_code == 401
+    assert blocked.json()["error"] == "请先登录"
+
+    bad = client.post("/api/auth/setup", json={"email": "nope", "password": "short", "confirm": "short"})
+    assert bad.status_code == 400
+
+    mismatch = client.post(
+        "/api/auth/setup",
+        json={"email": "me@example.com", "password": "password1", "confirm": "password2"},
+    )
+    assert mismatch.status_code == 400
+    assert mismatch.json()["error"] == "两次密码不一致"
+
+    created = client.post(
+        "/api/auth/setup",
+        json={"email": " Me@Example.com ", "password": "password1", "confirm": "password1"},
+    )
+    assert created.status_code == 201
+    assert created.json() == {"ok": True}
+    assert "todolist_session" in created.cookies
+
+    again = client.post(
+        "/api/auth/setup",
+        json={"email": "other@example.com", "password": "password1", "confirm": "password1"},
+    )
+    assert again.status_code == 409
+
+    logged_in = client.get("/api/auth/session")
+    assert logged_in.json()["email"] == "me@example.com"
+    assert logged_in.json()["hasAccount"] is True
+
+    missing = client.post("/api/todos", json={"title": "   "})
+    assert missing.status_code == 400
+
+    todo = client.post("/api/todos", json={"title": "  买菜  ", "dueDate": "2026-12-10"})
+    assert todo.status_code == 201
+    item = todo.json()["todo"]
+    assert item["title"] == "买菜"
+    assert item["done"] is False
+    assert item["dueDate"] == "2026-12-10"
+
+    listed = client.get("/api/todos")
+    assert listed.status_code == 200
+    assert listed.json()["todos"][0]["id"] == item["id"]
+
+    renamed = client.patch(f"/api/todos/{item['id']}", json={"title": "买水果"})
+    assert renamed.json()["todo"]["title"] == "买水果"
+    toggled = client.patch(f"/api/todos/{item['id']}", json={"done": True})
+    assert toggled.json()["todo"]["done"] is True
+
+    bad_date = client.post("/api/anniversaries", json={"title": "坏日期", "date": "2026-02-31"})
+    assert bad_date.status_code == 400
+
+    anniversary = client.post("/api/anniversaries", json={"title": "结婚", "date": "2020-05-20"})
+    assert anniversary.status_code == 201
+    saved = anniversary.json()["anniversary"]
+    assert saved["date"] == "2020-05-20"
+    assert saved["daysPassed"] > 0
+    assert saved["daysUntil"] >= 0
+    assert saved["label"].startswith("已过 ")
+    assert "还有" in saved["label"] or "就是今天" in saved["label"]
+
+    names = [entry["title"] for entry in client.get("/api/anniversaries").json()["anniversaries"]]
+    assert names == ["结婚"]
+
+    removed_anniversary = client.delete(f"/api/anniversaries/{saved['id']}")
+    assert removed_anniversary.status_code == 200
+    removed_todo = client.delete(f"/api/todos/{item['id']}")
+    assert removed_todo.status_code == 200
+    missing_todo = client.delete("/api/todos/doesnotexist")
+    assert missing_todo.status_code == 404
+
+    client.post("/api/auth/logout")
+    assert client.get("/api/todos").status_code == 401
+
+    wrong = client.post("/api/auth/login", json={"email": "me@example.com", "password": "password2"})
+    assert wrong.status_code == 401
+    logged = client.post("/api/auth/login", json={"email": "me@example.com", "password": "password1"})
+    assert logged.status_code == 200
+    assert client.get("/api/todos").json() == {"todos": []}
+
+
+def test_change_email_and_password(client: TestClient):
+    blocked = client.post(
+        "/api/auth/password",
+        json={"current": "password1", "password": "password2", "confirm": "password2"},
+    )
+    assert blocked.status_code == 401
+
+    client.post(
+        "/api/auth/setup",
+        json={"email": "me@example.com", "password": "password1", "confirm": "password1"},
+    )
+
+    wrong_current = client.post(
+        "/api/auth/password",
+        json={"current": "password2", "password": "password3", "confirm": "password3"},
+    )
+    assert wrong_current.status_code == 401
+    assert wrong_current.json()["error"] == "当前密码不正确"
+
+    mismatch = client.post(
+        "/api/auth/password",
+        json={"current": "password1", "password": "password2", "confirm": "password3"},
+    )
+    assert mismatch.status_code == 400
+    assert mismatch.json()["error"] == "两次密码不一致"
+
+    same = client.post(
+        "/api/auth/password",
+        json={"current": "password1", "password": "password1", "confirm": "password1"},
+    )
+    assert same.status_code == 400
+
+    changed = client.post(
+        "/api/auth/password",
+        json={"current": "password1", "password": "password2", "confirm": "password2"},
+    )
+    assert changed.status_code == 200
+    client.post("/api/auth/logout")
+    assert client.post("/api/auth/login", json={"email": "me@example.com", "password": "password1"}).status_code == 401
+    assert client.post("/api/auth/login", json={"email": "me@example.com", "password": "password2"}).status_code == 200
+
+    bad_email = client.post("/api/auth/email", json={"email": "nope", "password": "password2"})
+    assert bad_email.status_code == 400
+
+    wrong_password = client.post(
+        "/api/auth/email",
+        json={"email": "next@example.com", "password": "password1"},
+    )
+    assert wrong_password.status_code == 401
+
+    renamed = client.post("/api/auth/email", json={"email": " Next@Example.com ", "password": "password2"})
+    assert renamed.status_code == 200
+    assert renamed.json()["email"] == "next@example.com"
+    assert client.get("/api/auth/session").json()["email"] == "next@example.com"
+
+    unchanged = client.post("/api/auth/email", json={"email": "next@example.com", "password": "password2"})
+    assert unchanged.status_code == 400
+
+
+def test_memos(client: TestClient):
+    blocked = client.get("/api/memos")
+    assert blocked.status_code == 401
+
+    client.post(
+        "/api/auth/setup",
+        json={"email": "me@example.com", "password": "password1", "confirm": "password1"},
+    )
+
+    missing = client.post("/api/memos", json={"title": "   ", "body": "记下"})
+    assert missing.status_code == 400
+    assert missing.json()["error"] == "请填写标题"
+
+    too_long = client.post("/api/memos", json={"title": "太长", "body": "字" * 8001})
+    assert too_long.status_code == 400
+
+    created = client.post("/api/memos", json={"title": "  购物  ", "body": "  牛奶\n面包  "})
+    assert created.status_code == 201
+    item = created.json()["memo"]
+    assert item["title"] == "购物"
+    assert item["body"] == "牛奶\n面包"
+    assert item["updatedAt"].endswith("Z")
+
+    later = client.post("/api/memos", json={"title": "想法", "body": ""})
+    assert later.status_code == 201
+    second = later.json()["memo"]
+    assert second["body"] == ""
+
+    titles = [entry["title"] for entry in client.get("/api/memos").json()["memos"]]
+    assert titles[0] == "想法"
+
+    renamed = client.patch(f"/api/memos/{item['id']}", json={"title": "周末采购", "body": "牛奶"})
+    assert renamed.status_code == 200
+    assert renamed.json()["memo"]["title"] == "周末采购"
+    titles = [entry["title"] for entry in client.get("/api/memos").json()["memos"]]
+    assert titles[0] == "周末采购"
+
+    empty_patch = client.patch(f"/api/memos/{item['id']}", json={})
+    assert empty_patch.status_code == 400
+
+    removed = client.delete(f"/api/memos/{item['id']}")
+    assert removed.status_code == 200
+    missing_memo = client.delete("/api/memos/doesnotexist")
+    assert missing_memo.status_code == 404
+    assert client.get("/api/memos").json()["memos"] == [{"id": second["id"], "title": "想法", "body": "", "updatedAt": second["updatedAt"]}]
+
+
+def test_countdowns_count_to_one_date(client: TestClient):
+    from datetime import date, timedelta
+
+    today = date.today()
+    future = (today + timedelta(days=10)).isoformat()
+    past = (today - timedelta(days=3)).isoformat()
+
+    blocked = client.get("/api/countdowns")
+    assert blocked.status_code == 401
+
+    client.post(
+        "/api/auth/setup",
+        json={"email": "me@example.com", "password": "password1", "confirm": "password1"},
+    )
+
+    missing = client.post("/api/countdowns", json={"title": "  ", "date": future})
+    assert missing.status_code == 400
+
+    created = client.post("/api/countdowns", json={"title": "  出发  ", "date": future})
+    assert created.status_code == 201
+    item = created.json()["countdown"]
+    assert item["title"] == "出发"
+    assert item["date"] == future
+    assert item["daysUntil"] == 10
+    assert item["label"] == "还有 10 天"
+
+    renamed = client.patch(f"/api/countdowns/{item['id']}", json={"title": "回家", "date": past})
+    assert renamed.status_code == 200
+    assert renamed.json()["countdown"]["title"] == "回家"
+    assert renamed.json()["countdown"]["daysUntil"] == -3
+    assert renamed.json()["countdown"]["label"] == "已过 3 天"
+
+    removed = client.delete(f"/api/countdowns/{item['id']}")
+    assert removed.status_code == 200
+    assert client.delete(f"/api/countdowns/{item['id']}").status_code == 404
+
+
+def test_spans_draw_a_range(client: TestClient):
+    from datetime import date, timedelta
+
+    today = date.today()
+    start = (today - timedelta(days=9)).isoformat()
+    end = (today + timedelta(days=10)).isoformat()
+    later_start = (today + timedelta(days=3)).isoformat()
+    later_end = (today + timedelta(days=8)).isoformat()
+
+    blocked = client.get("/api/spans")
+    assert blocked.status_code == 401
+
+    client.post(
+        "/api/auth/setup",
+        json={"email": "me@example.com", "password": "password1", "confirm": "password1"},
+    )
+
+    missing = client.post("/api/spans", json={"title": "  ", "startDate": start, "endDate": end})
+    assert missing.status_code == 400
+    backwards = client.post("/api/spans", json={"title": "倒过来", "startDate": end, "endDate": start})
+    assert backwards.status_code == 400
+
+    created = client.post("/api/spans", json={"title": "  这段  ", "startDate": start, "endDate": end})
+    assert created.status_code == 201
+    item = created.json()["span"]
+    assert item["title"] == "这段"
+    assert item["startDate"] == start
+    assert item["endDate"] == end
+    assert item["days"] == 19
+    assert item["phase"] == "ongoing"
+    assert item["progress"] == 47
+    assert item["label"] == "已过 9 天，还有 10 天"
+
+    upcoming = client.post("/api/spans", json={"title": "之后", "startDate": later_start, "endDate": later_end})
+    assert upcoming.status_code == 201
+    titles = [entry["title"] for entry in client.get("/api/spans").json()["spans"]]
+    assert titles == ["这段", "之后"]
+
+    renamed = client.patch(
+        f"/api/spans/{item['id']}",
+        json={"title": "已经结束", "startDate": start, "endDate": (today - timedelta(days=1)).isoformat()},
+    )
+    assert renamed.status_code == 200
+    assert renamed.json()["span"]["phase"] == "ended"
+    assert renamed.json()["span"]["label"].startswith("已结束 ")
+
+    removed = client.delete(f"/api/spans/{item['id']}")
+    assert removed.status_code == 200
+    assert client.delete(f"/api/spans/{item['id']}").status_code == 404

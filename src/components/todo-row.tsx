@@ -57,7 +57,7 @@ export function TodoTitle({
           maxLength={200}
           autoFocus
           aria-label="待办标题"
-          className="min-w-0 flex-1 rounded-md border border-zinc-200 bg-white px-2 py-1 text-sm outline-none focus:border-zinc-400 dark:border-zinc-800 dark:bg-zinc-950"
+          className="min-w-0 flex-1 rounded-xl border border-zinc-200 bg-white/90 px-2 py-1 text-sm shadow-sm outline-none transition focus:border-zinc-400 focus:ring-4 focus:ring-zinc-200/80 dark:border-zinc-800 dark:bg-zinc-950 dark:focus:ring-zinc-800"
         />
         <button type="submit" disabled={pending} className="text-sm text-zinc-950 dark:text-zinc-50">
           保存

@@ -109,14 +109,14 @@ export function Stopwatch() {
 
   return (
     <section
-      className="space-y-4 border-t border-zinc-200 pt-8 dark:border-zinc-800"
+      className="mt-8 space-y-4 border-t border-zinc-200 pt-8 dark:border-zinc-800"
       aria-label="正计时"
     >
       <div className="space-y-1">
         <h2 className="text-sm font-medium">正计时</h2>
         <p className="text-sm text-zinc-500">从零开始累计用时，可以记一圈。</p>
       </div>
-      <p className="font-mono text-5xl tracking-tight tabular-nums">
+      <p className="rounded-3xl bg-zinc-100 px-5 py-7 text-center font-mono text-5xl tracking-tight text-zinc-950 tabular-nums dark:bg-zinc-950 dark:text-zinc-50">
         {formatClock(currentMs(state, now))}
       </p>
       <div className="flex gap-2">
@@ -142,11 +142,14 @@ export function Stopwatch() {
         </button>
       </div>
       {state.laps.length > 0 ? (
-        <ol className="divide-y divide-zinc-200 border-y border-zinc-200 text-sm dark:divide-zinc-800 dark:border-zinc-800">
+        <ol className="overflow-hidden rounded-2xl border border-zinc-200 bg-white/60 px-4 text-sm dark:border-zinc-800 dark:bg-zinc-950/40">
           {state.laps.map((mark, index) => {
             const previous = state.laps[index + 1] ?? 0;
             return (
-              <li key={`${mark}-${index}`} className="flex justify-between py-2 font-mono">
+              <li
+                key={`${mark}-${index}`}
+                className="flex justify-between border-b border-zinc-200 py-2 font-mono last:border-b-0 dark:border-zinc-800"
+              >
                 <span className="text-zinc-500">
                   {String(state.laps.length - index).padStart(2, "0")}
                 </span>
@@ -162,6 +165,6 @@ export function Stopwatch() {
 }
 
 const primaryButton =
-  "rounded-lg bg-zinc-950 px-4 py-2 text-sm font-medium text-white disabled:opacity-40 dark:bg-zinc-50 dark:text-zinc-950";
+  "rounded-xl bg-zinc-950 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-zinc-800 disabled:opacity-40 dark:bg-zinc-50 dark:text-zinc-950 dark:hover:bg-white";
 const secondaryButton =
-  "rounded-lg border border-zinc-200 px-4 py-2 text-sm text-zinc-700 disabled:opacity-40 dark:border-zinc-800 dark:text-zinc-300";
+  "rounded-xl border border-zinc-200 bg-white/80 px-4 py-2 text-sm text-zinc-700 shadow-sm transition hover:bg-white disabled:opacity-40 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300";

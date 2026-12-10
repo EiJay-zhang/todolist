@@ -1,0 +1,389 @@
+import re
+
+from fastapi import APIRouter, Depends, Request, Response
+from sqlalchemy.orm import Session
+
+from app.anniversaries import (
+    create_anniversary,
+    delete_anniversary,
+    list_anniversaries,
+    update_anniversary,
+)
+from app.countdowns import create_countdown, delete_countdown, list_countdowns, update_countdown
+from app.dates import today_iso
+from app.db import get_db
+from app.errors import ApiError
+from app.memos import create_memo, delete_memo, list_memos, update_memo
+from app.spans import create_span, delete_span, list_spans, update_span
+from app.security import (
+    change_email,
+    change_password,
+    clear_session_cookie,
+    current_user,
+    json_object,
+    login_account,
+    require_user,
+    session_payload,
+    set_session_cookie,
+    setup_account,
+)
+from app.todos import create_todo, delete_todo, list_todos, update_todo
+from app.validators import normalize_email, parse_date, read_body, read_password, read_title
+
+router = APIRouter()
+_ID = re.compile(r"^[A-Za-z0-9]+$")
+
+
+def _valid_id(value: str) -> bool:
+    return len(value) <= 64 and _ID.fullmatch(value) is not None
+
+
+@router.get("/auth/session")
+def read_session(request: Request, db: Session = Depends(get_db)):
+    return session_payload(db, current_user(request, db))
+
+
+@router.post("/auth/setup")
+async def setup(request: Request, response: Response, db: Session = Depends(get_db)):
+    body = await json_object(request)
+    user = setup_account(
+        db,
+        normalize_email(body.get("email")),
+        read_password(body.get("password")),
+        read_password(body.get("confirm")),
+    )
+    set_session_cookie(response, user.id)
+    response.status_code = 201
+    return {"ok": True}
+
+
+@router.post("/auth/login")
+async def login(request: Request, response: Response, db: Session = Depends(get_db)):
+    body = await json_object(request)
+    user = login_account(db, normalize_email(body.get("email")), read_password(body.get("password")))
+    set_session_cookie(response, user.id)
+    return {"ok": True}
+
+
+@router.post("/auth/logout")
+def logout(response: Response):
+    clear_session_cookie(response)
+    return {"ok": True}
+
+
+@router.post("/auth/email")
+async def update_email(request: Request, db: Session = Depends(get_db)):
+    user = require_user(request, db)
+    body = await json_object(request)
+    updated = change_email(
+        db,
+        user,
+        normalize_email(body.get("email")),
+        read_password(body.get("password")),
+    )
+    return {"email": updated.email}
+
+
+@router.post("/auth/password")
+async def update_password(request: Request, db: Session = Depends(get_db)):
+    user = require_user(request, db)
+    body = await json_object(request)
+    change_password(
+        db,
+        user,
+        read_password(body.get("current")),
+        read_password(body.get("password")),
+        read_password(body.get("confirm")),
+    )
+    return {"ok": True}
+
+
+@router.get("/todos")
+def get_todos(request: Request, db: Session = Depends(get_db)):
+    user = require_user(request, db)
+    return {"todos": list_todos(db, user.id)}
+
+
+@router.post("/todos")
+async def post_todo(request: Request, response: Response, db: Session = Depends(get_db)):
+    user = require_user(request, db)
+    body = await json_object(request)
+    title = read_title(body.get("title"))
+    if not title:
+        raise ApiError("请填写待办", 400)
+    try:
+        due_date = parse_date(body.get("dueDate"), required=False)
+    except ValueError as exc:
+        raise ApiError(str(exc), 400) from None
+    todo = create_todo(db, user.id, title, due_date)
+    response.status_code = 201
+    return {"todo": todo}
+
+
+@router.patch("/todos/{todo_id}")
+async def patch_todo(todo_id: str, request: Request, db: Session = Depends(get_db)):
+    user = require_user(request, db)
+    if not _valid_id(todo_id):
+        raise ApiError("找不到这条待办", 404)
+    body = await json_object(request)
+    fields: dict[str, object] = {}
+    if "title" in body:
+        title = read_title(body.get("title"))
+        if not title:
+            raise ApiError("请填写待办", 400)
+        fields["title"] = title
+    if "done" in body:
+        done = body.get("done")
+        if not isinstance(done, bool):
+            raise ApiError("完成状态不正确", 400)
+        fields["done"] = done
+    if "title" not in fields and "done" not in fields:
+        raise ApiError("没有要修改的内容", 400)
+    todo = update_todo(db, user.id, todo_id, fields)
+    if todo is None:
+        raise ApiError("找不到这条待办", 404)
+    return {"todo": todo}
+
+
+@router.delete("/todos/{todo_id}")
+def remove_todo(todo_id: str, request: Request, db: Session = Depends(get_db)):
+    user = require_user(request, db)
+    if not _valid_id(todo_id):
+        raise ApiError("找不到这条待办", 404)
+    if not delete_todo(db, user.id, todo_id):
+        raise ApiError("找不到这条待办", 404)
+    return {"ok": True}
+
+
+@router.get("/anniversaries")
+def get_anniversaries(request: Request, db: Session = Depends(get_db)):
+    user = require_user(request, db)
+    today = today_iso()
+    return {"today": today, "anniversaries": list_anniversaries(db, user.id, today)}
+
+
+@router.post("/anniversaries")
+async def post_anniversary(request: Request, response: Response, db: Session = Depends(get_db)):
+    user = require_user(request, db)
+    body = await json_object(request)
+    title = read_title(body.get("title"))
+    if not title:
+        raise ApiError("请填写名称", 400)
+    try:
+        day = parse_date(body.get("date"), required=True)
+    except ValueError as exc:
+        raise ApiError(str(exc), 400) from None
+    if day is None:
+        raise ApiError("请选择日期", 400)
+    today = today_iso()
+    anniversary = create_anniversary(db, user.id, title, day, today)
+    response.status_code = 201
+    return {"anniversary": anniversary}
+
+
+@router.patch("/anniversaries/{anniversary_id}")
+async def patch_anniversary(anniversary_id: str, request: Request, db: Session = Depends(get_db)):
+    user = require_user(request, db)
+    if not _valid_id(anniversary_id):
+        raise ApiError("找不到这个纪念日", 404)
+    body = await json_object(request)
+    title = read_title(body.get("title"))
+    if not title:
+        raise ApiError("请填写名称", 400)
+    try:
+        day = parse_date(body.get("date"), required=True)
+    except ValueError as exc:
+        raise ApiError(str(exc), 400) from None
+    if day is None:
+        raise ApiError("请选择日期", 400)
+    today = today_iso()
+    anniversary = update_anniversary(db, user.id, anniversary_id, title, day, today)
+    if anniversary is None:
+        raise ApiError("找不到这个纪念日", 404)
+    return {"anniversary": anniversary}
+
+
+@router.delete("/anniversaries/{anniversary_id}")
+def remove_anniversary(anniversary_id: str, request: Request, db: Session = Depends(get_db)):
+    user = require_user(request, db)
+    if not _valid_id(anniversary_id):
+        raise ApiError("找不到这个纪念日", 404)
+    if not delete_anniversary(db, user.id, anniversary_id):
+        raise ApiError("找不到这个纪念日", 404)
+    return {"ok": True}
+
+
+@router.get("/countdowns")
+def get_countdowns(request: Request, db: Session = Depends(get_db)):
+    user = require_user(request, db)
+    today = today_iso()
+    return {"today": today, "countdowns": list_countdowns(db, user.id, today)}
+
+
+@router.post("/countdowns")
+async def post_countdown(request: Request, response: Response, db: Session = Depends(get_db)):
+    user = require_user(request, db)
+    body = await json_object(request)
+    title = read_title(body.get("title"))
+    if not title:
+        raise ApiError("请填写名称", 400)
+    try:
+        day = parse_date(body.get("date"), required=True)
+    except ValueError as exc:
+        raise ApiError(str(exc), 400) from None
+    if day is None:
+        raise ApiError("请选择日期", 400)
+    today = today_iso()
+    countdown = create_countdown(db, user.id, title, day, today)
+    response.status_code = 201
+    return {"countdown": countdown}
+
+
+@router.patch("/countdowns/{countdown_id}")
+async def patch_countdown(countdown_id: str, request: Request, db: Session = Depends(get_db)):
+    user = require_user(request, db)
+    if not _valid_id(countdown_id):
+        raise ApiError("找不到这个倒计时", 404)
+    body = await json_object(request)
+    title = read_title(body.get("title"))
+    if not title:
+        raise ApiError("请填写名称", 400)
+    try:
+        day = parse_date(body.get("date"), required=True)
+    except ValueError as exc:
+        raise ApiError(str(exc), 400) from None
+    if day is None:
+        raise ApiError("请选择日期", 400)
+    today = today_iso()
+    countdown = update_countdown(db, user.id, countdown_id, title, day, today)
+    if countdown is None:
+        raise ApiError("找不到这个倒计时", 404)
+    return {"countdown": countdown}
+
+
+@router.delete("/countdowns/{countdown_id}")
+def remove_countdown(countdown_id: str, request: Request, db: Session = Depends(get_db)):
+    user = require_user(request, db)
+    if not _valid_id(countdown_id):
+        raise ApiError("找不到这个倒计时", 404)
+    if not delete_countdown(db, user.id, countdown_id):
+        raise ApiError("找不到这个倒计时", 404)
+    return {"ok": True}
+
+
+def _span_dates(body: dict) -> tuple:
+    try:
+        start = parse_date(body.get("startDate"), required=True)
+        end = parse_date(body.get("endDate"), required=True)
+    except ValueError as exc:
+        raise ApiError(str(exc), 400) from None
+    if start is None or end is None:
+        raise ApiError("请选择日期", 400)
+    if end < start:
+        raise ApiError("结束日期不能早于开始日期", 400)
+    return start, end
+
+
+@router.get("/spans")
+def get_spans(request: Request, db: Session = Depends(get_db)):
+    user = require_user(request, db)
+    today = today_iso()
+    return {"today": today, "spans": list_spans(db, user.id, today)}
+
+
+@router.post("/spans")
+async def post_span(request: Request, response: Response, db: Session = Depends(get_db)):
+    user = require_user(request, db)
+    body = await json_object(request)
+    title = read_title(body.get("title"))
+    if not title:
+        raise ApiError("请填写名称", 400)
+    start, end = _span_dates(body)
+    today = today_iso()
+    span = create_span(db, user.id, title, start, end, today)
+    response.status_code = 201
+    return {"span": span}
+
+
+@router.patch("/spans/{span_id}")
+async def patch_span(span_id: str, request: Request, db: Session = Depends(get_db)):
+    user = require_user(request, db)
+    if not _valid_id(span_id):
+        raise ApiError("找不到这条跨度", 404)
+    body = await json_object(request)
+    title = read_title(body.get("title"))
+    if not title:
+        raise ApiError("请填写名称", 400)
+    start, end = _span_dates(body)
+    today = today_iso()
+    span = update_span(db, user.id, span_id, title, start, end, today)
+    if span is None:
+        raise ApiError("找不到这条跨度", 404)
+    return {"span": span}
+
+
+@router.delete("/spans/{span_id}")
+def remove_span(span_id: str, request: Request, db: Session = Depends(get_db)):
+    user = require_user(request, db)
+    if not _valid_id(span_id):
+        raise ApiError("找不到这条跨度", 404)
+    if not delete_span(db, user.id, span_id):
+        raise ApiError("找不到这条跨度", 404)
+    return {"ok": True}
+
+
+def _memo_body(value: object) -> str:
+    try:
+        return read_body(value)
+    except ValueError as exc:
+        raise ApiError(str(exc), 400) from None
+
+
+@router.get("/memos")
+def get_memos(request: Request, db: Session = Depends(get_db)):
+    user = require_user(request, db)
+    return {"memos": list_memos(db, user.id)}
+
+
+@router.post("/memos")
+async def post_memo(request: Request, response: Response, db: Session = Depends(get_db)):
+    user = require_user(request, db)
+    body = await json_object(request)
+    title = read_title(body.get("title"))
+    if not title:
+        raise ApiError("请填写标题", 400)
+    memo = create_memo(db, user.id, title, _memo_body(body.get("body")))
+    response.status_code = 201
+    return {"memo": memo}
+
+
+@router.patch("/memos/{memo_id}")
+async def patch_memo(memo_id: str, request: Request, db: Session = Depends(get_db)):
+    user = require_user(request, db)
+    if not _valid_id(memo_id):
+        raise ApiError("找不到这条备忘录", 404)
+    body = await json_object(request)
+    fields: dict[str, object] = {}
+    if "title" in body:
+        title = read_title(body.get("title"))
+        if not title:
+            raise ApiError("请填写标题", 400)
+        fields["title"] = title
+    if "body" in body:
+        fields["body"] = _memo_body(body.get("body"))
+    if "title" not in fields and "body" not in fields:
+        raise ApiError("没有要修改的内容", 400)
+    memo = update_memo(db, user.id, memo_id, fields)
+    if memo is None:
+        raise ApiError("找不到这条备忘录", 404)
+    return {"memo": memo}
+
+
+@router.delete("/memos/{memo_id}")
+def remove_memo(memo_id: str, request: Request, db: Session = Depends(get_db)):
+    user = require_user(request, db)
+    if not _valid_id(memo_id):
+        raise ApiError("找不到这条备忘录", 404)
+    if not delete_memo(db, user.id, memo_id):
+        raise ApiError("找不到这条备忘录", 404)
+    return {"ok": True}

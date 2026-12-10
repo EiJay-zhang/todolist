@@ -1,9 +1,29 @@
 import type { NextConfig } from "next";
 
+const apiOrigin = (process.env.API_URL ?? "http://127.0.0.1:8000").replace(/\/$/, "");
+
 const nextConfig: NextConfig = {
   output: "standalone",
   cacheComponents: true,
   partialPrefetching: true,
+  async redirects() {
+    return [
+      { source: "/days", destination: "/days/anniversary", permanent: false },
+      { source: "/anniversary", destination: "/days/anniversary", permanent: false },
+      { source: "/countdown", destination: "/days/countdown", permanent: false },
+      { source: "/span", destination: "/days/span", permanent: false },
+    ];
+  },
+  async rewrites() {
+    return {
+      fallback: [
+        {
+          source: "/api/:path*",
+          destination: `${apiOrigin}/api/:path*`,
+        },
+      ],
+    };
+  },
   turbopack: {
     rules: {
       "*.css": {

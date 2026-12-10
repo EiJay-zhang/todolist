@@ -50,15 +50,18 @@ export function nextAnniversary(dateIso: string, todayIso: string) {
   };
 }
 
+export function daysPassed(dateIso: string, todayIso: string): number {
+  const passed = daysBetween(dateIso, todayIso);
+  return passed > 0 ? passed : 0;
+}
+
 export function anniversaryLabel(dateIso: string, todayIso: string): string {
-  const { daysUntil, years } = nextAnniversary(dateIso, todayIso);
+  const passed = daysPassed(dateIso, todayIso);
+  const { daysUntil } = nextAnniversary(dateIso, todayIso);
   if (daysUntil === 0) {
-    return years > 0 ? `就是今天，已经 ${years} 年` : "就是今天";
+    return `已过 ${passed} 天，就是今天`;
   }
-  if (years > 0) {
-    return `还有 ${daysUntil} 天，届时 ${years} 年`;
-  }
-  return `还有 ${daysUntil} 天`;
+  return `已过 ${passed} 天，还有 ${daysUntil} 天`;
 }
 
 export function occursOn(anniversaryDate: string, day: string): boolean {

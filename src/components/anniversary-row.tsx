@@ -6,13 +6,15 @@ import { errorMessage } from "@/lib/client-api";
 export function AnniversaryRow({
   title,
   date,
-  label,
+  daysPassed,
+  daysUntil,
   onSave,
   onDelete,
 }: {
   title: string;
   date: string;
-  label: string;
+  daysPassed: number;
+  daysUntil: number;
   onSave: (input: { title: string; date: string }) => Promise<boolean>;
   onDelete: () => Promise<boolean>;
 }) {
@@ -42,7 +44,7 @@ export function AnniversaryRow({
     }
 
     return (
-      <li className="py-3">
+      <li className="border-b border-zinc-200 py-4 last:border-b-0 dark:border-zinc-800">
         <form
           onSubmit={(event) => void onSubmit(event)}
           className="flex flex-col gap-2 sm:flex-row sm:items-center"
@@ -53,7 +55,7 @@ export function AnniversaryRow({
             required
             maxLength={200}
             aria-label="纪念日名称"
-            className="min-w-0 flex-1 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm outline-none focus:border-zinc-400 dark:border-zinc-800 dark:bg-zinc-950"
+            className="min-w-0 flex-1 rounded-xl border border-zinc-200 bg-white/90 px-3 py-2 text-sm shadow-sm outline-none transition focus:border-zinc-400 focus:ring-4 focus:ring-zinc-200/80 dark:border-zinc-800 dark:bg-zinc-950 dark:focus:ring-zinc-800"
           />
           <input
             name="date"
@@ -61,7 +63,7 @@ export function AnniversaryRow({
             defaultValue={date}
             required
             aria-label="纪念日日期"
-            className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm outline-none focus:border-zinc-400 dark:border-zinc-800 dark:bg-zinc-950"
+            className="rounded-xl border border-zinc-200 bg-white/90 px-3 py-2 text-sm shadow-sm outline-none transition focus:border-zinc-400 focus:ring-4 focus:ring-zinc-200/80 dark:border-zinc-800 dark:bg-zinc-950 dark:focus:ring-zinc-800"
           />
           <div className="flex gap-3">
             <button type="submit" disabled={pending} className="text-sm">
@@ -78,13 +80,15 @@ export function AnniversaryRow({
   }
 
   return (
-    <li className="flex items-center gap-3 py-3">
+    <li className="flex items-center gap-3 border-b border-zinc-200 py-4 last:border-b-0 dark:border-zinc-800">
       <div className="min-w-0 flex-1">
         <button type="button" onClick={() => setEditing(true)} className="truncate text-left text-sm">
           {title}
         </button>
-        <p className="text-sm text-zinc-500">
-          {date} · {label}
+        <p className="text-sm text-zinc-500">{date}</p>
+        <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-sm">
+          <span>已过 {daysPassed} 天</span>
+          <span className="text-zinc-500">{daysUntil === 0 ? "就是今天" : `还有 ${daysUntil} 天`}</span>
         </p>
       </div>
       <button

@@ -188,7 +188,7 @@ export function CountdownTimer() {
         <p className="text-sm text-zinc-500">设定一段时间，到点会响一声。</p>
       </div>
       <p
-        className="font-mono text-5xl tracking-tight tabular-nums"
+        className="rounded-3xl bg-zinc-100 px-5 py-7 text-center font-mono text-5xl tracking-tight text-zinc-950 tabular-nums dark:bg-zinc-950 dark:text-zinc-50"
         aria-live={state.status === "done" ? "assertive" : "off"}
       >
         {formatClock(shown)}
@@ -262,13 +262,13 @@ function TimeField({
         inputMode="numeric"
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 font-mono text-sm outline-none focus:border-zinc-400 dark:border-zinc-800 dark:bg-zinc-950"
+        className="w-full rounded-xl border border-zinc-200 bg-white/90 px-3 py-2 font-mono text-sm shadow-sm outline-none transition focus:border-zinc-400 focus:ring-4 focus:ring-zinc-200/80 dark:border-zinc-800 dark:bg-zinc-950 dark:focus:ring-zinc-800"
       />
     </label>
   );
 }
 
 const primaryButton =
-  "rounded-lg bg-zinc-950 px-4 py-2 text-sm font-medium text-white disabled:opacity-40 dark:bg-zinc-50 dark:text-zinc-950";
+  "rounded-xl bg-zinc-950 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-zinc-800 disabled:opacity-40 dark:bg-zinc-50 dark:text-zinc-950 dark:hover:bg-white";
 const secondaryButton =
-  "rounded-lg border border-zinc-200 px-4 py-2 text-sm text-zinc-700 dark:border-zinc-800 dark:text-zinc-300";
+  "rounded-xl border border-zinc-200 bg-white/80 px-4 py-2 text-sm text-zinc-700 shadow-sm transition hover:bg-white dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300";

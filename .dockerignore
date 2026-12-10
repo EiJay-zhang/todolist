@@ -9,6 +9,9 @@ docker-compose.yml
 .env.*
 !.env.example
 npm-debug.log*
+__pycache__
+.venv
+api/.venv
 README.md
 AGENTS.md
 coverage

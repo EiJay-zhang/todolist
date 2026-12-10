@@ -12,7 +12,7 @@ type SessionResponse = { email: string | null; hasAccount: boolean };
 type TodoResponse = { todos: TodoItem[] };
 
 const fieldClass =
-  "min-w-0 flex-1 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm outline-none focus:border-zinc-400 dark:border-zinc-800 dark:bg-zinc-950";
+  "min-w-0 flex-1 rounded-xl border border-zinc-200 bg-white/90 px-3 py-2 text-sm shadow-sm outline-none transition focus:border-zinc-400 focus:ring-4 focus:ring-zinc-200/80 dark:border-zinc-800 dark:bg-zinc-950 dark:focus:ring-zinc-800";
 
 export function TodoScreen() {
   const router = useRouter();
@@ -92,7 +92,7 @@ export function TodoScreen() {
         <button
           type="submit"
           disabled={pending}
-          className="rounded-lg bg-zinc-950 px-4 py-2 text-sm font-medium text-white disabled:opacity-60 dark:bg-zinc-50 dark:text-zinc-950"
+          className="rounded-xl bg-zinc-950 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-zinc-800 disabled:opacity-60 dark:bg-zinc-50 dark:text-zinc-950 dark:hover:bg-white"
         >
           添加
         </button>

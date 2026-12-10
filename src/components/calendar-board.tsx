@@ -54,7 +54,7 @@ export function CalendarBoard({
     <div className="space-y-8">
       <section className="space-y-4" aria-label="日历">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-medium">
+          <h2 className="text-lg font-semibold tracking-tight">
             {cursor.year}年{cursor.month}月
           </h2>
           <div className="flex gap-2">
@@ -66,7 +66,7 @@ export function CalendarBoard({
             </button>
           </div>
         </div>
-        <div className="grid grid-cols-7 gap-1 text-center text-xs text-zinc-500">
+        <div className="grid grid-cols-7 gap-1 text-center text-xs font-medium text-zinc-500">
           {weekdays.map((day) => (
             <div key={day}>{day}</div>
           ))}
@@ -84,7 +84,7 @@ export function CalendarBoard({
                 onClick={() => setSelected(cell.iso)}
                 aria-pressed={isSelected}
                 aria-label={formatDayLabel(cell.iso)}
-                className={`flex h-11 flex-col items-center justify-center rounded-lg text-sm ${
+                className={`flex h-12 flex-col items-center justify-center rounded-2xl text-sm transition ${
                   isSelected
                     ? "bg-zinc-950 text-white dark:bg-zinc-50 dark:text-zinc-950"
                     : isToday
@@ -136,11 +136,11 @@ export function CalendarBoard({
             required
             maxLength={200}
             placeholder="这一天要做的事"
-            className="min-w-0 flex-1 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm outline-none focus:border-zinc-400 dark:border-zinc-800 dark:bg-zinc-950"
+            className="min-w-0 flex-1 rounded-xl border border-zinc-200 bg-white/90 px-3 py-2 text-sm shadow-sm outline-none transition focus:border-zinc-400 focus:ring-4 focus:ring-zinc-200/80 dark:border-zinc-800 dark:bg-zinc-950 dark:focus:ring-zinc-800"
           />
           <button
             type="submit"
-            className="rounded-lg bg-zinc-950 px-4 py-2 text-sm font-medium text-white dark:bg-zinc-50 dark:text-zinc-950"
+            className="rounded-xl bg-zinc-950 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-zinc-800 dark:bg-zinc-50 dark:text-zinc-950 dark:hover:bg-white"
           >
             添加
           </button>
@@ -182,4 +182,4 @@ async function submitDayTodo(
 }
 
 const navButton =
-  "rounded-lg border border-zinc-200 px-3 py-1 text-sm text-zinc-700 dark:border-zinc-800 dark:text-zinc-300";
+  "rounded-full border border-zinc-200 bg-white/80 px-3 py-1 text-sm text-zinc-700 shadow-sm transition hover:bg-white dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300";

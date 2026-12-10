@@ -30,7 +30,7 @@ export function LoginPanel() {
 
   const hasAccount = session.data.hasAccount;
   return (
-    <section className="space-y-4 border-t border-zinc-200 pt-6 dark:border-zinc-800">
+    <section className="space-y-4 border-t border-zinc-200/80 pt-6 dark:border-zinc-800">
       <div className="space-y-1">
         <h2 className="text-sm font-medium">{hasAccount ? "登录" : "创建账号"}</h2>
         <p className="text-sm leading-6 text-zinc-600 dark:text-zinc-400">

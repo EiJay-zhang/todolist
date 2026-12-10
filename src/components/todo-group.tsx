@@ -66,25 +66,27 @@ function TodoGroup({
 }) {
   return (
     <section className="space-y-3">
-      <h2 className="text-sm font-medium text-zinc-500">
+      <h2 className="flex items-center gap-2 text-sm font-medium text-zinc-500">
         {title}
-        <span className="ml-2 font-mono">{todos.length}</span>
+        <span className="rounded-full bg-zinc-100 px-2 py-0.5 font-mono text-xs text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
+          {todos.length}
+        </span>
       </h2>
       {todos.length === 0 ? (
         <p className="text-sm text-zinc-400">{empty}</p>
       ) : (
-        <ul className="divide-y divide-zinc-200 border-y border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
+        <ul className="overflow-hidden rounded-2xl border border-zinc-200 bg-white/60 dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-950/40">
           {todos.map((todo) => (
-            <li key={todo.id} className="flex items-center gap-3 py-3">
+            <li key={todo.id} className="flex items-center gap-3 border-b border-zinc-200 px-3 py-3 last:border-b-0 dark:border-zinc-800">
               <button
                 type="button"
                 onClick={() => void onToggle(todo)}
                 aria-label={todo.done ? "标为未完成" : "标为完成"}
                 aria-pressed={todo.done}
-                className={`flex size-5 items-center justify-center rounded border text-xs ${
+                className={`flex size-5 items-center justify-center rounded-full border text-xs ${
                   todo.done
                     ? "border-emerald-700 bg-emerald-700 text-white"
-                    : "border-zinc-300 dark:border-zinc-700"
+                    : "border-zinc-300 bg-white dark:border-zinc-700 dark:bg-zinc-950"
                 }`}
               >
                 {todo.done ? "✓" : ""}

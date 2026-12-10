@@ -1,31 +1,20 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
+import { useState, type FormEvent } from "react";
 import { AnniversaryRow } from "@/components/anniversary-row";
-import { AppFrame } from "@/components/app-frame";
 import { useQuery } from "@/components/use-query";
 import { api, errorMessage } from "@/lib/client-api";
 import type { AnniversaryItem } from "@/lib/anniversaries";
 
-type SessionResponse = { email: string | null };
 type AnniversaryResponse = { anniversaries: AnniversaryItem[] };
 
 const fieldClass =
-  "min-w-0 flex-1 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm outline-none focus:border-zinc-400 dark:border-zinc-800 dark:bg-zinc-950";
+  "min-w-0 flex-1 rounded-xl border border-zinc-200 bg-white/90 px-3 py-2 text-sm shadow-sm outline-none transition focus:border-zinc-400 focus:ring-4 focus:ring-zinc-200/80 dark:border-zinc-800 dark:bg-zinc-950 dark:focus:ring-zinc-800";
 
-export function AnniversaryScreen() {
-  const router = useRouter();
-  const session = useQuery<SessionResponse>("/api/auth/session");
+export function AnniversaryPanel() {
   const anniversaries = useQuery<AnniversaryResponse>("/api/anniversaries");
   const [actionError, setActionError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-
-  useEffect(() => {
-    if (session.data && !session.data.email) {
-      router.push("/login");
-    }
-  }, [router, session.data]);
 
   async function change(task: () => Promise<void>) {
     setActionError(null);
@@ -59,19 +48,16 @@ export function AnniversaryScreen() {
     }
   }
 
-  const loadError =
-    (session.error && !session.data && session.error) ||
-    (anniversaries.error && !anniversaries.data && anniversaries.error) ||
-    null;
-  if (loadError) {
-    return <p className="text-sm text-rose-700 dark:text-rose-400">{loadError}</p>;
+  if (anniversaries.error && !anniversaries.data) {
+    return <p className="text-sm text-rose-700 dark:text-rose-400">{anniversaries.error}</p>;
   }
-  if (!session.data?.email || !anniversaries.data) {
+  if (!anniversaries.data) {
     return <p className="text-sm text-zinc-500">加载中…</p>;
   }
 
   return (
-    <AppFrame email={session.data.email} title="纪念日" active="anniversary">
+    <div>
+      <p className="mb-4 text-sm text-zinc-500">每年循环。已过从记下的那天起算，还有是到下一次周年。</p>
       <form onSubmit={(event) => void onSubmit(event)} className="flex flex-col gap-2 sm:flex-row">
         <label htmlFor="anniversary-title" className="sr-only">
           名称
@@ -92,12 +78,12 @@ export function AnniversaryScreen() {
           name="date"
           type="date"
           required
-          className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm outline-none focus:border-zinc-400 dark:border-zinc-800 dark:bg-zinc-950"
+          className="rounded-xl border border-zinc-200 bg-white/90 px-3 py-2 text-sm shadow-sm outline-none transition focus:border-zinc-400 focus:ring-4 focus:ring-zinc-200/80 dark:border-zinc-800 dark:bg-zinc-950 dark:focus:ring-zinc-800"
         />
         <button
           type="submit"
           disabled={pending}
-          className="rounded-lg bg-zinc-950 px-4 py-2 text-sm font-medium text-white disabled:opacity-60 dark:bg-zinc-50 dark:text-zinc-950"
+          className="rounded-xl bg-zinc-950 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-zinc-800 disabled:opacity-60 dark:bg-zinc-50 dark:text-zinc-950 dark:hover:bg-white"
         >
           添加
         </button>
@@ -108,13 +94,14 @@ export function AnniversaryScreen() {
       {anniversaries.data.anniversaries.length === 0 ? (
         <p className="mt-8 text-sm text-zinc-500">还没有纪念日。每年都会再提醒一次。</p>
       ) : (
-        <ul className="mt-8 divide-y divide-zinc-200 border-y border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
+        <ul className="mt-8 overflow-hidden rounded-2xl border border-zinc-200 bg-white/60 px-4 dark:border-zinc-800 dark:bg-zinc-950/40">
           {anniversaries.data.anniversaries.map((item) => (
             <AnniversaryRow
               key={item.id}
               title={item.title}
               date={item.date}
-              label={item.label}
+              daysPassed={item.daysPassed}
+              daysUntil={item.daysUntil}
               onSave={(input) =>
                 change(() =>
                   api(`/api/anniversaries/${item.id}`, {
@@ -130,6 +117,6 @@ export function AnniversaryScreen() {
           ))}
         </ul>
       )}
-    </AppFrame>
+    </div>
   );
 }

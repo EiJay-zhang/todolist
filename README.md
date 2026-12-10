@@ -1,46 +1,38 @@
 # ToDoList
 
-Personal self-hosted todo list. Stack: **Next.js** (App Router) + **TypeScript** + **Tailwind**, **Postgres**, deploy via **Docker Compose** on a Linux server.
+Personal self-hosted todo list. The UI is **Next.js** (App Router) + **TypeScript** + **Tailwind**. The API is **FastAPI**. Data is in **Postgres**. Deploy with **Docker Compose**.
 
-This repo currently ships the **v1 scaffold** (app boots + Compose). Auth.js login and todo CRUD come next.
+The browser only talks to Next.js. `/api` is proxied to FastAPI.
 
 ## Requirements
 
 - Node.js 22+ and npm
+- Python 3.9+ (for local API development)
 - Docker + Docker Compose (for containerized run / deploy)
 - Postgres (provided by Compose, or your own instance)
 
 ## Environment
 
-Copy the example env file and edit secrets before production use:
-
 ```bash
 cp .env.example .env
+openssl rand -base64 32
 ```
 
-| Variable | Purpose |
-| --- | --- |
-| `DATABASE_URL` | Postgres connection string for Prisma / the app |
-| `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | Credentials for the Compose `db` service |
-| `WEB_PORT` | Host port mapped to the Next.js container (default `3000`) |
-| `AUTH_SECRET` / `NEXTAUTH_SECRET` | Auth.js secret placeholders (unused until auth task) |
-| `AUTH_URL` / `NEXTAUTH_URL` | Public app URL placeholders |
-
-For local `npm run dev`, point `DATABASE_URL` at `localhost`. Inside Compose, the `web` service uses hostname `db`.
+Put the generated string in `AUTH_SECRET` (at least 32 characters). `DATABASE_URL` in `.env` is for running FastAPI on the host. Inside Compose, the `api` service connects to the `db` container.
 
 ## Local development
 
 ```bash
 cp .env.example .env
 npm install
-npx prisma generate
-# optional: start only Postgres
+python3 -m venv api/.venv
+api/.venv/bin/pip install -r api/requirements.txt
 docker compose up -d db
-npx prisma migrate dev   # after you add migrations in a later task
+npm run dev:api
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). The home page shows app status and a best-effort database connectivity check.
+Open [http://localhost:3000](http://localhost:3000). `npm run dev:api` listens on port 8000. Next.js proxies `/api` to it.
 
 ## Docker Compose
 
@@ -50,18 +42,14 @@ Open [http://localhost:3000](http://localhost:3000). The home page shows app sta
 docker compose up --build -d
 ```
 
+Compose starts `db`, `api` (FastAPI), and `web` (Next.js). Only the web port is published.
+
 ## Scripts
 
 | Command | Description |
 | --- | --- |
 | `npm run dev` | Next.js dev server |
+| `npm run dev:api` | FastAPI on port 8000 |
 | `npm run build` | Production build (standalone output for Docker) |
 | `npm start` | Run production build locally |
 | `npm run lint` | ESLint |
-| `npx prisma generate` | Generate Prisma Client |
-
-## Out of scope (next tasks)
-
-- Auth.js credentials login UI / sessions
-- Todo list / add / edit / complete / delete UI
-- First-user bootstrap for self-hosting
