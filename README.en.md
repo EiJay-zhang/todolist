@@ -18,7 +18,7 @@ The browser only talks to Next.js. `/api` is proxied to FastAPI. Sign in with em
 | Calendar | `/calendar` | A month view of todos and anniversaries |
 | Timer | `/timer` | A countdown and a stopwatch, stored on the account |
 
-Account email, password, and theme color are stored on the account. Directory layout and API routes are in [docs/目录结构.md](docs/目录结构.md) (Chinese).
+Account email, password, and theme color are stored on the account. Directory layout and API routes are in [docs/目录结构.md](docs/目录结构.md). Each deploy is recorded in [docs/更新日志.md](docs/更新日志.md). Both are in Chinese.
 
 ## Requirements
 
