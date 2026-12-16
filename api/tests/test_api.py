@@ -653,3 +653,85 @@ def test_diaries(client: TestClient):
     missing_diary = client.delete("/api/diaries/doesnotexist")
     assert missing_diary.status_code == 404
     assert client.get("/api/diaries").json()["diaries"] == [second]
+
+
+def test_ledger_import_and_export(client: TestClient):
+    blocked = client.get("/api/ledger")
+    assert blocked.status_code == 401
+
+    client.post(
+        "/api/auth/setup",
+        json={"email": "me@example.com", "password": "password1", "confirm": "password1"},
+    )
+
+    missing = client.post("/api/ledger", json={"kind": "expense", "date": "2026-12-16", "category": "餐饮"})
+    assert missing.status_code == 400
+
+    bad_kind = client.post(
+        "/api/ledger",
+        json={"kind": "transfer", "amount": "12.50", "date": "2026-12-16", "category": "餐饮"},
+    )
+    assert bad_kind.status_code == 400
+
+    created = client.post(
+        "/api/ledger",
+        json={"kind": "expense", "amount": 3550, "date": "2026-12-01", "category": " 餐饮 ", "note": " 午饭 "},
+    )
+    assert created.status_code == 201
+    item = created.json()["entry"]
+    assert item["kind"] == "expense"
+    assert item["amount"] == 3550
+    assert item["category"] == "餐饮"
+    assert item["note"] == "午饭"
+
+    income = client.post(
+        "/api/ledger",
+        json={"kind": "income", "amount": 800000, "date": "2026-12-16", "category": "工资", "note": ""},
+    )
+    assert income.status_code == 201
+    assert income.json()["entry"]["amount"] == 800000
+
+    listed = client.get("/api/ledger?month=2026-12").json()["entries"]
+    assert [entry["category"] for entry in listed] == ["工资", "餐饮"]
+    assert client.get("/api/ledger?month=2026-11").json()["entries"] == []
+
+    renamed = client.patch(
+        f"/api/ledger/{item['id']}",
+        json={"kind": "expense", "amount": 4000, "date": "2026-12-02", "category": "交通", "note": ""},
+    )
+    assert renamed.status_code == 200
+    assert renamed.json()["entry"]["amount"] == 4000
+    assert renamed.json()["entry"]["category"] == "交通"
+
+    exported = client.get("/api/ledger/export?month=2026-12")
+    assert exported.status_code == 200
+    assert exported.headers["content-type"].startswith("text/csv")
+    text = exported.content.decode("utf-8-sig")
+    assert text.splitlines()[0] == "日期,类型,金额,分类,备注"
+    assert "2026-12-16,收入,8000.00,工资," in text
+    assert "2026-12-02,支出,40.00,交通," in text
+
+    imported = client.post(
+        "/api/ledger/import",
+        files={
+            "file": (
+                "账单.csv",
+                "日期,类型,金额,分类,备注\n2026-11-02,支出,12.30,日用,纸巾\n2026-11-03,转账,1,其他,\n".encode("gb18030"),
+                "text/csv",
+            )
+        },
+    )
+    assert imported.status_code == 200
+    assert imported.json()["imported"] == 1
+    assert imported.json()["skipped"][0]["row"] == 3
+
+    november = client.get("/api/ledger?month=2026-11").json()["entries"]
+    assert november[0]["category"] == "日用"
+    assert november[0]["amount"] == 1230
+
+    empty = client.post("/api/ledger/import", files={"file": ("空.csv", b"", "text/csv")})
+    assert empty.status_code == 400
+
+    removed = client.delete(f"/api/ledger/{item['id']}")
+    assert removed.status_code == 200
+    assert client.delete("/api/ledger/doesnotexist").status_code == 404

@@ -1,6 +1,8 @@
 import re
+from typing import Optional
+from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import APIRouter, Depends, File, Query, Request, Response, UploadFile
 from sqlalchemy.orm import Session
 
 from app.anniversaries import (
@@ -14,6 +16,19 @@ from app.dates import today_iso
 from app.db import get_db
 from app.errors import ApiError
 from app.guides import create_guide, delete_guide, list_guides, read_stops, update_guide
+from app.ledger import (
+    create_entry,
+    delete_entry,
+    export_csv,
+    import_csv,
+    list_entries,
+    parse_month,
+    read_category,
+    read_cents,
+    read_kind,
+    read_note,
+    update_entry,
+)
 from app.memos import create_memo, delete_memo, list_memos, update_memo
 from app.diaries import create_diary, delete_diary, list_diaries, read_diary, read_mood, update_diary
 from app.prefs import dump_json, load_json, merge_timer, read_theme
@@ -549,6 +564,93 @@ def remove_guide(guide_id: str, request: Request, db: Session = Depends(get_db))
         raise ApiError("找不到这条笔记", 404)
     if not delete_guide(db, user.id, guide_id):
         raise ApiError("找不到这条笔记", 404)
+    return {"ok": True}
+
+
+def _ledger_input(body: dict[str, object]):
+    try:
+        kind = read_kind(body.get("kind"))
+        amount = read_cents(body.get("amount"))
+        day = parse_date(body.get("date"), required=True)
+        category = read_category(body.get("category"))
+        note = read_note(body.get("note"))
+    except ValueError as exc:
+        raise ApiError(str(exc), 400) from None
+    if day is None:
+        raise ApiError("请选择日期", 400)
+    return kind, amount, day, category, note
+
+
+def _ledger_month(month: Optional[str]) -> Optional[str]:
+    try:
+        parse_month(month)
+    except ValueError as exc:
+        raise ApiError(str(exc), 400) from None
+    return month or None
+
+
+@router.get("/ledger")
+def get_ledger(request: Request, month: Optional[str] = Query(default=None), db: Session = Depends(get_db)):
+    user = require_user(request, db)
+    return {"entries": list_entries(db, user.id, _ledger_month(month))}
+
+
+@router.get("/ledger/export")
+def export_ledger(request: Request, month: Optional[str] = Query(default=None), db: Session = Depends(get_db)):
+    user = require_user(request, db)
+    chosen = _ledger_month(month)
+    payload = export_csv(list_entries(db, user.id, chosen))
+    filename = "账单.csv" if not chosen else f"账单-{chosen}.csv"
+    return Response(
+        content=payload,
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(filename)}"},
+    )
+
+
+@router.post("/ledger/import")
+async def import_ledger(request: Request, file: UploadFile = File(...), db: Session = Depends(get_db)):
+    user = require_user(request, db)
+    raw = await file.read()
+    if len(raw) > 1_000_000:
+        raise ApiError("文件不能超过 1MB", 400)
+    try:
+        result = import_csv(db, user.id, raw)
+    except ValueError as exc:
+        raise ApiError(str(exc), 400) from None
+    return result
+
+
+@router.post("/ledger")
+async def post_ledger(request: Request, response: Response, db: Session = Depends(get_db)):
+    user = require_user(request, db)
+    body = await json_object(request)
+    kind, amount, day, category, note = _ledger_input(body)
+    created = create_entry(db, user.id, kind, amount, day, category, note)
+    response.status_code = 201
+    return {"entry": created}
+
+
+@router.patch("/ledger/{entry_id}")
+async def patch_ledger(entry_id: str, request: Request, db: Session = Depends(get_db)):
+    user = require_user(request, db)
+    if not _valid_id(entry_id):
+        raise ApiError("找不到这笔账", 404)
+    body = await json_object(request)
+    kind, amount, day, category, note = _ledger_input(body)
+    updated = update_entry(db, user.id, entry_id, kind, amount, day, category, note)
+    if updated is None:
+        raise ApiError("找不到这笔账", 404)
+    return {"entry": updated}
+
+
+@router.delete("/ledger/{entry_id}")
+def remove_ledger(entry_id: str, request: Request, db: Session = Depends(get_db)):
+    user = require_user(request, db)
+    if not _valid_id(entry_id):
+        raise ApiError("找不到这笔账", 404)
+    if not delete_entry(db, user.id, entry_id):
+        raise ApiError("找不到这笔账", 404)
     return {"ok": True}
 
 

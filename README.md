@@ -52,7 +52,7 @@ npm run dev
 
 ## Docker Compose
 
-服务器部署在 [docs/部署.md](docs/部署.md)，自动部署的搭建在 [docs/自动部署.md](docs/自动部署.md)。配置好 `.env` 后：
+服务器部署在 [docs/部署.md](docs/部署.md)，自动部署的搭建在 [docs/自动部署.md](docs/自动部署.md)，跑起来之后的常用命令在 [docs/服务器操作.md](docs/服务器操作.md)。配置好 `.env` 后：
 
 ```bash
 docker compose up --build -d

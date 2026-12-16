@@ -52,7 +52,7 @@ Open [http://localhost:3000](http://localhost:3000). `npm run dev:api` listens o
 
 ## Docker Compose
 
-Server setup is in [docs/部署.md](docs/部署.md). Automatic deploys are in [docs/自动部署.md](docs/自动部署.md). Both guides are in Chinese. After `.env` is ready:
+Server setup is in [docs/部署.md](docs/部署.md). Automatic deploys are in [docs/自动部署.md](docs/自动部署.md). Day-to-day server commands are in [docs/服务器操作.md](docs/服务器操作.md). These guides are in Chinese. After `.env` is ready:
 
 ```bash
 docker compose up --build -d

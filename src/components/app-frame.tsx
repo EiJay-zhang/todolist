@@ -7,6 +7,7 @@ const links = [
   { href: "/", id: "todos", label: "待办" },
   { href: "/memo", id: "memo", label: "备忘录" },
   { href: "/diary", id: "diary", label: "日记" },
+  { href: "/ledger", id: "ledger", label: "记账" },
   { href: "/guides", id: "guides", label: "攻略" },
   { href: "/days", id: "days", label: "日子" },
   { href: "/calendar", id: "calendar", label: "日历" },
