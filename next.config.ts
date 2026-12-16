@@ -8,10 +8,13 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   async redirects() {
     return [
-      { source: "/days", destination: "/days/anniversary", permanent: false },
-      { source: "/anniversary", destination: "/days/anniversary", permanent: false },
-      { source: "/countdown", destination: "/days/countdown", permanent: false },
-      { source: "/span", destination: "/days/span", permanent: false },
+      { source: "/days/anniversary", destination: "/days", permanent: false },
+      { source: "/days/countdown", destination: "/days?section=countdown", permanent: false },
+      { source: "/days/span", destination: "/days?section=span", permanent: false },
+      { source: "/anniversary", destination: "/days", permanent: false },
+      { source: "/countdown", destination: "/days?section=countdown", permanent: false },
+      { source: "/span", destination: "/days?section=span", permanent: false },
+      { source: "/mood", destination: "/diary", permanent: false },
     ];
   },
   async rewrites() {

@@ -1,16 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { LogoutButton } from "@/components/logout-button";
-import { RETURN_STORAGE_KEY } from "@/lib/prefs";
 
 const links = [
   { href: "/", id: "todos", label: "待办" },
   { href: "/memo", id: "memo", label: "备忘录" },
+  { href: "/diary", id: "diary", label: "日记" },
   { href: "/guides", id: "guides", label: "攻略" },
-  { href: "/days/anniversary", id: "days", label: "日子" },
+  { href: "/days", id: "days", label: "日子" },
   { href: "/calendar", id: "calendar", label: "日历" },
   { href: "/timer", id: "timer", label: "计时" },
 ] as const;
@@ -45,21 +43,6 @@ export function AppFrame({
   active: (typeof links)[number]["id"] | "account" | "theme";
   children: React.ReactNode;
 }) {
-  const pathname = usePathname();
-  const settings = active === "account" || active === "theme";
-  const [backHref, setBackHref] = useState("/");
-
-  useEffect(() => {
-    if (settings) {
-      const saved = sessionStorage.getItem(RETURN_STORAGE_KEY);
-      setBackHref(saved && isModulePath(saved) ? saved : "/");
-      return;
-    }
-    if (isModulePath(pathname)) {
-      sessionStorage.setItem(RETURN_STORAGE_KEY, pathname);
-    }
-  }, [pathname, settings]);
-
   return (
     <div className="space-y-8">
       <header className="space-y-5">
@@ -85,40 +68,30 @@ export function AppFrame({
             <LogoutButton />
           </div>
         </div>
-        {settings ? (
-          <Link href={backHref} className="text-sm text-zinc-500 hover:text-zinc-950 dark:hover:text-zinc-50">
-            返回
-          </Link>
-        ) : (
-          <nav
-            className="flex flex-wrap gap-1 rounded-full bg-zinc-100 p-1 dark:bg-zinc-950/60"
-            aria-label="模块"
-          >
-            {links.map((link) => {
-              const current = active === link.id;
-              return (
-                <Link
-                  key={link.id}
-                  href={link.href}
-                  aria-current={current ? "page" : undefined}
-                  className={`rounded-full px-3 py-1.5 text-sm transition ${
-                    current
-                      ? "bg-white font-medium text-zinc-950 shadow-sm dark:bg-zinc-50 dark:text-zinc-950"
-                      : "text-zinc-600 hover:bg-white/70 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-50"
-                  }`}
-                >
-                  {link.label}
-                </Link>
-              );
-            })}
-          </nav>
-        )}
+        <nav
+          className="flex flex-wrap gap-1 rounded-full bg-zinc-100 p-1 dark:bg-zinc-950/60"
+          aria-label="模块"
+        >
+          {links.map((link) => {
+            const current = active === link.id;
+            return (
+              <Link
+                key={link.id}
+                href={link.href}
+                aria-current={current ? "page" : undefined}
+                className={`rounded-full px-3 py-1.5 text-sm transition ${
+                  current
+                    ? "bg-white font-medium text-zinc-950 shadow-sm dark:bg-zinc-50 dark:text-zinc-950"
+                    : "text-zinc-600 hover:bg-white/70 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-50"
+                }`}
+              >
+                {link.label}
+              </Link>
+            );
+          })}
+        </nav>
       </header>
       {children}
     </div>
   );
-}
-
-function isModulePath(pathname: string) {
-  return pathname === "/" || /^\/(memo|guides|calendar|timer|days)(\/|$)/.test(pathname);
 }

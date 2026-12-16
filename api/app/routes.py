@@ -15,6 +15,7 @@ from app.db import get_db
 from app.errors import ApiError
 from app.guides import create_guide, delete_guide, list_guides, read_stops, update_guide
 from app.memos import create_memo, delete_memo, list_memos, update_memo
+from app.diaries import create_diary, delete_diary, list_diaries, read_diary, read_mood, update_diary
 from app.prefs import dump_json, load_json, merge_timer, read_theme
 from app.todos import utcnow
 from app.spans import create_span, delete_span, list_spans, update_span
@@ -548,4 +549,55 @@ def remove_guide(guide_id: str, request: Request, db: Session = Depends(get_db))
         raise ApiError("找不到这条笔记", 404)
     if not delete_guide(db, user.id, guide_id):
         raise ApiError("找不到这条笔记", 404)
+    return {"ok": True}
+
+
+def _diary_input(body: dict[str, object]):
+    try:
+        mood = read_mood(body.get("mood"))
+        day = parse_date(body.get("date"), required=True)
+        text = read_diary(body.get("body"))
+    except ValueError as exc:
+        raise ApiError(str(exc), 400) from None
+    if day is None:
+        raise ApiError("请选择日期", 400)
+    return mood, day, text
+
+
+@router.get("/diaries")
+def get_diaries(request: Request, db: Session = Depends(get_db)):
+    user = require_user(request, db)
+    return {"diaries": list_diaries(db, user.id)}
+
+
+@router.post("/diaries")
+async def post_diary(request: Request, response: Response, db: Session = Depends(get_db)):
+    user = require_user(request, db)
+    body = await json_object(request)
+    mood, day, text = _diary_input(body)
+    created = create_diary(db, user.id, mood, day, text)
+    response.status_code = 201
+    return {"diary": created}
+
+
+@router.patch("/diaries/{diary_id}")
+async def patch_diary(diary_id: str, request: Request, db: Session = Depends(get_db)):
+    user = require_user(request, db)
+    if not _valid_id(diary_id):
+        raise ApiError("找不到这篇日记", 404)
+    body = await json_object(request)
+    mood, day, text = _diary_input(body)
+    updated = update_diary(db, user.id, diary_id, mood, day, text)
+    if updated is None:
+        raise ApiError("找不到这篇日记", 404)
+    return {"diary": updated}
+
+
+@router.delete("/diaries/{diary_id}")
+def remove_diary(diary_id: str, request: Request, db: Session = Depends(get_db)):
+    user = require_user(request, db)
+    if not _valid_id(diary_id):
+        raise ApiError("找不到这篇日记", 404)
+    if not delete_diary(db, user.id, diary_id):
+        raise ApiError("找不到这篇日记", 404)
     return {"ok": True}

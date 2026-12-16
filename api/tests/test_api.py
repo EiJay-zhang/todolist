@@ -598,3 +598,58 @@ def test_guide_stops(client: TestClient):
     cleared = client.patch(f"/api/guides/{item['id']}", json={"stops": []})
     assert cleared.status_code == 200
     assert cleared.json()["guide"]["stops"] == []
+
+
+def test_diaries(client: TestClient):
+    blocked = client.get("/api/diaries")
+    assert blocked.status_code == 401
+
+    client.post(
+        "/api/auth/setup",
+        json={"email": "me@example.com", "password": "password1", "confirm": "password1"},
+    )
+
+    missing = client.post("/api/diaries", json={"date": "2026-12-16", "body": "还行"})
+    assert missing.status_code == 400
+    assert missing.json()["error"] == "请选择心情"
+
+    unknown = client.post("/api/diaries", json={"mood": "ecstatic", "date": "2026-12-16", "body": "还行"})
+    assert unknown.status_code == 400
+
+    bad_day = client.post("/api/diaries", json={"mood": "glad", "date": "2026-02-31", "body": "还行"})
+    assert bad_day.status_code == 400
+
+    too_long = client.post("/api/diaries", json={"mood": "glad", "date": "2026-12-16", "body": "字" * 8001})
+    assert too_long.status_code == 400
+
+    created = client.post(
+        "/api/diaries",
+        json={"mood": "glad", "date": "2026-12-01", "body": "  出门走走  "},
+    )
+    assert created.status_code == 201
+    item = created.json()["diary"]
+    assert item["mood"] == "glad"
+    assert item["date"] == "2026-12-01"
+    assert item["body"] == "出门走走"
+    assert item["createdAt"].endswith("Z")
+
+    later = client.post("/api/diaries", json={"mood": "down", "date": "2026-12-16", "body": ""})
+    assert later.status_code == 201
+    second = later.json()["diary"]
+
+    listed = client.get("/api/diaries").json()["diaries"]
+    assert [entry["date"] for entry in listed] == ["2026-12-16", "2026-12-01"]
+
+    renamed = client.patch(
+        f"/api/diaries/{item['id']}",
+        json={"mood": "calm", "date": "2026-12-02", "body": "平静一点"},
+    )
+    assert renamed.status_code == 200
+    assert renamed.json()["diary"]["mood"] == "calm"
+    assert renamed.json()["diary"]["date"] == "2026-12-02"
+
+    removed = client.delete(f"/api/diaries/{item['id']}")
+    assert removed.status_code == 200
+    missing_diary = client.delete("/api/diaries/doesnotexist")
+    assert missing_diary.status_code == 404
+    assert client.get("/api/diaries").json()["diaries"] == [second]

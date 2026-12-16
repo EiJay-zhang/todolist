@@ -82,6 +82,18 @@ class Memo(Base):
     userId: Mapped[str] = mapped_column(ForeignKey("User.id", ondelete="CASCADE"), nullable=False)
 
 
+class Diary(Base):
+    __tablename__ = "Diary"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    mood: Mapped[str] = mapped_column(String, nullable=False)
+    day: Mapped[DateValue] = mapped_column("date", Date, nullable=False)
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+    createdAt: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    updatedAt: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    userId: Mapped[str] = mapped_column(ForeignKey("User.id", ondelete="CASCADE"), nullable=False)
+
+
 class Guide(Base):
     __tablename__ = "Guide"
 

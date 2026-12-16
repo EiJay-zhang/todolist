@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { AnniversaryPanel } from "@/components/anniversary-screen";
 import { AppFrame } from "@/components/app-frame";
 import { CountdownPanel } from "@/components/countdown-screen";
@@ -12,13 +12,28 @@ import { useQuery } from "@/components/use-query";
 type SessionResponse = { email: string | null };
 
 const sections = [
-  { href: "/days/anniversary", id: "anniversary", label: "纪念日" },
-  { href: "/days/countdown", id: "countdown", label: "倒计时" },
-  { href: "/days/span", id: "span", label: "跨度" },
+  { id: "anniversary", label: "纪念日" },
+  { id: "countdown", label: "倒计时" },
+  { id: "span", label: "跨度" },
 ] as const;
 
-export function DaysScreen({ section }: { section: (typeof sections)[number]["id"] }) {
+type Section = (typeof sections)[number]["id"];
+
+function sectionOf(value: string | null): Section {
+  if (value === "countdown" || value === "span") {
+    return value;
+  }
+  return "anniversary";
+}
+
+function sectionHref(section: Section) {
+  return section === "anniversary" ? "/days" : `/days?section=${section}`;
+}
+
+export function DaysScreen() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const section = sectionOf(searchParams.get("section"));
   const session = useQuery<SessionResponse>("/api/auth/session");
 
   useEffect(() => {
@@ -42,7 +57,9 @@ export function DaysScreen({ section }: { section: (typeof sections)[number]["id
           return (
             <Link
               key={item.id}
-              href={item.href}
+              href={sectionHref(item.id)}
+              replace
+              scroll={false}
               aria-current={current ? "page" : undefined}
               className={`rounded-full px-3 py-1.5 text-sm transition ${
                 current

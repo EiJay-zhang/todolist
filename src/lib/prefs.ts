@@ -3,7 +3,6 @@ import type { SavedTheme } from "@/lib/theme";
 
 export const COUNTDOWN_STORAGE_KEY = "todolist.countdown.v1";
 export const STOPWATCH_STORAGE_KEY = "todolist.stopwatch.v1";
-export const RETURN_STORAGE_KEY = "todolist.return";
 
 export type PrefsResponse = {
   theme: SavedTheme | null;
