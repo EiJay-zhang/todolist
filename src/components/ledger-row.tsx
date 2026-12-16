@@ -87,6 +87,9 @@ export function LedgerRow({
   date,
   category,
   note,
+  editing,
+  onEdit,
+  onClose,
   onSave,
   onDelete,
 }: {
@@ -95,103 +98,32 @@ export function LedgerRow({
   date: string;
   category: string;
   note: string;
+  editing: boolean;
+  onEdit: () => void;
+  onClose: () => void;
   onSave: (input: { kind: LedgerKind; amount: number; date: string; category: string; note: string }) => Promise<boolean>;
   onDelete: () => Promise<boolean>;
 }) {
-  const [editing, setEditing] = useState(false);
-  const [draftKind, setDraftKind] = useState<LedgerKind>(kind);
-  const [draftCategory, setDraftCategory] = useState(category);
-  const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
   if (editing) {
-    async function onSubmit(event: FormEvent<HTMLFormElement>) {
-      event.preventDefault();
-      const form = new FormData(event.currentTarget);
-      const cents = parseYuan(String(form.get("amount") ?? ""));
-      if (cents == null) {
-        setError("请填写金额");
-        return;
-      }
-      setPending(true);
-      setError(null);
-      try {
-        const saved = await onSave({
-          kind: draftKind,
-          amount: cents,
-          date: String(form.get("date") ?? ""),
-          category: draftCategory.trim(),
-          note: String(form.get("note") ?? ""),
-        });
-        if (saved) {
-          setEditing(false);
-        }
-      } catch (caught) {
-        setError(errorMessage(caught));
-      } finally {
-        setPending(false);
-      }
-    }
-
     return (
-      <li className="border-b border-zinc-200 py-4 last:border-b-0 dark:border-zinc-800">
-        <form onSubmit={(event) => void onSubmit(event)} className="flex flex-col gap-2">
-          <KindToggle
-            value={draftKind}
-            onChange={(next) => {
-              setDraftKind(next);
-              if (!categoriesFor(next).includes(draftCategory)) {
-                setDraftCategory("");
-              }
-            }}
-          />
-          <CategoryPicker kind={draftKind} value={draftCategory} onChange={setDraftCategory} />
-          <input
-            name="category"
-            value={draftCategory}
-            maxLength={40}
-            aria-label="分类"
-            placeholder="分类"
-            onChange={(event) => setDraftCategory(event.target.value)}
-            className={fieldClass}
-          />
-          <input
-            name="amount"
-            defaultValue={formatYuan(amount)}
-            inputMode="decimal"
-            required
-            aria-label="金额"
-            className={fieldClass}
-          />
-          <input name="date" type="date" required defaultValue={date} aria-label="日期" className={dateClass} />
-          <input name="note" defaultValue={note} maxLength={200} aria-label="备注" placeholder="备注" className={fieldClass} />
-          <div className="flex gap-3">
-            <button type="submit" disabled={pending} className="text-sm">
-              保存
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setDraftKind(kind);
-                setDraftCategory(category);
-                setEditing(false);
-                setError(null);
-              }}
-              className="text-sm text-zinc-500"
-            >
-              取消
-            </button>
-          </div>
-        </form>
-        {error ? <p className="mt-2 text-sm text-rose-700 dark:text-rose-400">{error}</p> : null}
-      </li>
+      <LedgerEdit
+        kind={kind}
+        amount={amount}
+        date={date}
+        category={category}
+        note={note}
+        onClose={onClose}
+        onSave={onSave}
+      />
     );
   }
 
   return (
     <li className="border-b border-zinc-200 py-4 last:border-b-0 dark:border-zinc-800">
       <div className="flex items-start gap-3">
-        <button type="button" onClick={() => setEditing(true)} className="min-w-0 flex-1 text-left">
+        <button type="button" onClick={onEdit} className="min-w-0 flex-1 text-left">
           <span className="flex items-baseline justify-between gap-3">
             <span className="truncate text-sm font-medium">
               {kindLabel(kind)} · {category}
@@ -216,6 +148,102 @@ export function LedgerRow({
           删除
         </button>
       </div>
+    </li>
+  );
+}
+
+function LedgerEdit({
+  kind,
+  amount,
+  date,
+  category,
+  note,
+  onClose,
+  onSave,
+}: {
+  kind: LedgerKind;
+  amount: number;
+  date: string;
+  category: string;
+  note: string;
+  onClose: () => void;
+  onSave: (input: { kind: LedgerKind; amount: number; date: string; category: string; note: string }) => Promise<boolean>;
+}) {
+  const [draftKind, setDraftKind] = useState<LedgerKind>(kind);
+  const [draftCategory, setDraftCategory] = useState(category);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const cents = parseYuan(String(form.get("amount") ?? ""));
+    if (cents == null) {
+      setError("请填写金额");
+      return;
+    }
+    setPending(true);
+    setError(null);
+    try {
+      const saved = await onSave({
+        kind: draftKind,
+        amount: cents,
+        date: String(form.get("date") ?? ""),
+        category: draftCategory.trim(),
+        note: String(form.get("note") ?? ""),
+      });
+      if (saved) {
+        onClose();
+      }
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <li className="border-b border-zinc-200 py-4 last:border-b-0 dark:border-zinc-800">
+      <form onSubmit={(event) => void onSubmit(event)} className="flex flex-col gap-2">
+        <KindToggle
+          value={draftKind}
+          onChange={(next) => {
+            setDraftKind(next);
+            if (!categoriesFor(next).includes(draftCategory)) {
+              setDraftCategory("");
+            }
+          }}
+        />
+        <CategoryPicker kind={draftKind} value={draftCategory} onChange={setDraftCategory} />
+        <input
+          name="category"
+          value={draftCategory}
+          maxLength={40}
+          aria-label="分类"
+          placeholder="分类"
+          onChange={(event) => setDraftCategory(event.target.value)}
+          className={fieldClass}
+        />
+        <input
+          name="amount"
+          defaultValue={formatYuan(amount)}
+          inputMode="decimal"
+          required
+          aria-label="金额"
+          className={fieldClass}
+        />
+        <input name="date" type="date" required defaultValue={date} aria-label="日期" className={dateClass} />
+        <input name="note" defaultValue={note} maxLength={200} aria-label="备注" placeholder="备注" className={fieldClass} />
+        <div className="flex gap-3">
+          <button type="submit" disabled={pending} className="text-sm">
+            保存
+          </button>
+          <button type="button" onClick={onClose} className="text-sm text-zinc-500">
+            取消
+          </button>
+        </div>
+      </form>
+      {error ? <p className="mt-2 text-sm text-rose-700 dark:text-rose-400">{error}</p> : null}
     </li>
   );
 }

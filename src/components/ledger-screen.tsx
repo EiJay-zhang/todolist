@@ -75,6 +75,11 @@ function LedgerBook({
   const [actionError, setActionError] = useState<string | null>(null);
   const [importMessage, setImportMessage] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+
+  useEffect(() => {
+    setEditingId(null);
+  }, [month]);
 
   useEffect(() => {
     setDate(formatLocalDate(new Date()));
@@ -303,6 +308,9 @@ function LedgerBook({
               date={item.date}
               category={item.category}
               note={item.note}
+              editing={editingId === item.id}
+              onEdit={() => setEditingId(item.id)}
+              onClose={() => setEditingId((current) => (current === item.id ? null : current))}
               onSave={(input) =>
                 change(() =>
                   api(`/api/ledger/${item.id}`, {
