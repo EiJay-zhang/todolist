@@ -1,26 +1,42 @@
 # ToDoList
 
-Personal self-hosted todo list. The UI is **Next.js** (App Router) + **TypeScript** + **Tailwind**. The API is **FastAPI**. Data is in **Postgres**. Deploy with **Docker Compose**.
+[English](README.en.md)
 
-The browser only talks to Next.js. `/api` is proxied to FastAPI.
+自托管的个人记事本，用来记待办、备忘录、日记、攻略和日子。界面是 **Next.js**（App Router）+ **TypeScript** + **Tailwind**。接口是 **FastAPI**。数据在 **Postgres**。用 **Docker Compose** 部署。
 
-## Requirements
+浏览器只访问 Next.js。`/api` 会转发到 FastAPI。用邮箱和密码登录，每个账号只看到自己的数据。
 
-- Node.js 22+ and npm
-- Python 3.9+ (for local API development)
-- Docker + Docker Compose (for containerized run / deploy)
-- Postgres (provided by Compose, or your own instance)
+## 功能
 
-## Environment
+| 页面 | 路径 | 记下什么 |
+| --- | --- | --- |
+| 待办 | `/` | 待办，可以写日期、时间和紧急程度 |
+| 备忘录 | `/memo` | 标题和正文 |
+| 日记 | `/diary` | 选一个心情，再写正文。同一天可以写多篇。`/mood` 会转到这里 |
+| 攻略 | `/guides` | 出行笔记和计划，包含地点、日期和动线 |
+| 日子 | `/days` | 纪念日、倒计时和跨度，用 `?section=` 切换。`/anniversary`、`/countdown`、`/span` 会转到这里 |
+| 日历 | `/calendar` | 按月看待办和纪念日 |
+| 计时 | `/timer` | 倒计时和正计时，记在账号上 |
+
+邮箱、密码和主题颜色记在账号上。目录和接口见 [docs/目录结构.md](docs/目录结构.md)。
+
+## 环境要求
+
+- Node.js 22+ 和 npm
+- Python 3.9+（本地开发接口时用）
+- Docker 和 Docker Compose（容器运行或部署）
+- Postgres（Compose 会带上，也可以用自己的实例）
+
+## 环境变量
 
 ```bash
 cp .env.example .env
 openssl rand -base64 32
 ```
 
-Put the generated string in `AUTH_SECRET` (at least 32 characters). `DATABASE_URL` in `.env` is for running FastAPI on the host. Inside Compose, the `api` service connects to the `db` container.
+把生成的字符串填进 `AUTH_SECRET`（至少 32 个字符）。`.env` 里的 `DATABASE_URL` 给宿主机上的 FastAPI 用。Compose 里的 `api` 服务连的是 `db` 容器。
 
-## Local development
+## 本地开发
 
 ```bash
 cp .env.example .env
@@ -32,7 +48,7 @@ npm run dev:api
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). `npm run dev:api` listens on port 8000. Next.js proxies `/api` to it.
+打开 [http://localhost:3000](http://localhost:3000)。`npm run dev:api` 监听 8000 端口。Next.js 把 `/api` 转到那里。
 
 ## Docker Compose
 
@@ -42,14 +58,14 @@ Open [http://localhost:3000](http://localhost:3000). `npm run dev:api` listens o
 docker compose up --build -d
 ```
 
-Compose starts `db`, `api` (FastAPI), and `web` (Next.js). Only the web port is published.
+Compose 会启动 `db`、`api`（FastAPI）和 `web`（Next.js）。只有 web 的端口会映射出来。
 
-## Scripts
+## 脚本
 
-| Command | Description |
+| 命令 | 作用 |
 | --- | --- |
-| `npm run dev` | Next.js dev server |
-| `npm run dev:api` | FastAPI on port 8000 |
-| `npm run build` | Production build (standalone output for Docker) |
-| `npm start` | Run production build locally |
+| `npm run dev` | Next.js 开发服务器 |
+| `npm run dev:api` | FastAPI，端口 8000 |
+| `npm run build` | 生产构建（Docker 用的 standalone 输出） |
+| `npm start` | 在本地跑生产构建 |
 | `npm run lint` | ESLint |

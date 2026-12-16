@@ -1,0 +1,71 @@
+# ToDoList
+
+[中文](README.md)
+
+Personal self-hosted notebook for todos, memos, a diary, trip notes, and dates. The UI is **Next.js** (App Router) + **TypeScript** + **Tailwind**. The API is **FastAPI**. Data is in **Postgres**. Deploy with **Docker Compose**.
+
+The browser only talks to Next.js. `/api` is proxied to FastAPI. Sign in with email and password. Each account keeps its own data.
+
+## Features
+
+| Page | Path | What it keeps |
+| --- | --- | --- |
+| Todos | `/` | Todos with a due date, time, and urgency |
+| Memos | `/memo` | Notes with a title and body |
+| Diary | `/diary` | Entries with a mood and body. Several can share a day. `/mood` redirects here |
+| Guides | `/guides` | Trip notes and plans, with places, dates, and stops |
+| Days | `/days` | Anniversaries, one-day countdowns, and date spans. Switch with `?section=`. `/anniversary`, `/countdown`, and `/span` redirect here |
+| Calendar | `/calendar` | A month view of todos and anniversaries |
+| Timer | `/timer` | A countdown and a stopwatch, stored on the account |
+
+Account email, password, and theme color are stored on the account. Directory layout and API routes are in [docs/目录结构.md](docs/目录结构.md) (Chinese).
+
+## Requirements
+
+- Node.js 22+ and npm
+- Python 3.9+ (for local API development)
+- Docker + Docker Compose (for containerized run / deploy)
+- Postgres (provided by Compose, or your own instance)
+
+## Environment
+
+```bash
+cp .env.example .env
+openssl rand -base64 32
+```
+
+Put the generated string in `AUTH_SECRET` (at least 32 characters). `DATABASE_URL` in `.env` is for running FastAPI on the host. Inside Compose, the `api` service connects to the `db` container.
+
+## Local development
+
+```bash
+cp .env.example .env
+npm install
+python3 -m venv api/.venv
+api/.venv/bin/pip install -r api/requirements.txt
+docker compose up -d db
+npm run dev:api
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000). `npm run dev:api` listens on port 8000. Next.js proxies `/api` to it.
+
+## Docker Compose
+
+Server setup is in [docs/部署.md](docs/部署.md). Automatic deploys are in [docs/自动部署.md](docs/自动部署.md). Both guides are in Chinese. After `.env` is ready:
+
+```bash
+docker compose up --build -d
+```
+
+Compose starts `db`, `api` (FastAPI), and `web` (Next.js). Only the web port is published.
+
+## Scripts
+
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Next.js dev server |
+| `npm run dev:api` | FastAPI on port 8000 |
+| `npm run build` | Production build (standalone output for Docker) |
+| `npm start` | Run production build locally |
+| `npm run lint` | ESLint |
