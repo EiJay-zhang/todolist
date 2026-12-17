@@ -135,3 +135,16 @@ class Guide(Base):
     createdAt: Mapped[datetime] = mapped_column(DateTime, nullable=False)
     updatedAt: Mapped[datetime] = mapped_column(DateTime, nullable=False)
     userId: Mapped[str] = mapped_column(ForeignKey("User.id", ondelete="CASCADE"), nullable=False)
+
+
+class VaultEntry(Base):
+    __tablename__ = "VaultEntry"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    name: Mapped[str] = mapped_column(String, nullable=False)
+    account: Mapped[str] = mapped_column(String, nullable=False)
+    secret: Mapped[str] = mapped_column(Text, nullable=False)
+    note: Mapped[str] = mapped_column(Text, nullable=False)
+    createdAt: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    updatedAt: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    userId: Mapped[str] = mapped_column(ForeignKey("User.id", ondelete="CASCADE"), nullable=False)

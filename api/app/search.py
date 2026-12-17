@@ -1,7 +1,7 @@
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
-from app.models import Diary, Guide, Memo, Todo
+from app.models import Diary, Guide, Memo, Todo, VaultEntry
 
 _LIMIT = 30
 
@@ -50,6 +50,14 @@ def search_account(db: Session, user_id: str, query: str) -> dict[str, object]:
     diaries = db.scalars(
         select(Diary).where(Diary.userId == user_id, _contains(Diary.body, query)).limit(_LIMIT)
     ).all()
+    vault = db.scalars(
+        select(VaultEntry)
+        .where(
+            VaultEntry.userId == user_id,
+            or_(_contains(VaultEntry.name, query), _contains(VaultEntry.account, query)),
+        )
+        .limit(_LIMIT)
+    ).all()
     guides = db.scalars(
         select(Guide)
         .where(
@@ -81,4 +89,5 @@ def search_account(db: Session, user_id: str, query: str) -> dict[str, object]:
         "guides": [
             {"id": row.id, "title": row.title, "kind": row.kind, "place": row.place} for row in guides
         ],
+        "vault": [{"id": row.id, "name": row.name, "account": row.account} for row in vault],
     }

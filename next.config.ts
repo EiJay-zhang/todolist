@@ -15,6 +15,9 @@ const nextConfig: NextConfig = {
       { source: "/countdown", destination: "/days?section=countdown", permanent: false },
       { source: "/span", destination: "/days?section=span", permanent: false },
       { source: "/mood", destination: "/diary", permanent: false },
+      { source: "/calendar", destination: "/?view=calendar", permanent: false },
+      { source: "/timer", destination: "/?view=timer", permanent: false },
+      { source: "/guides", destination: "/memo?section=guide", permanent: false },
     ];
   },
   async rewrites() {

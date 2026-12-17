@@ -2,7 +2,7 @@
 
 [中文](README.md)
 
-Personal self-hosted notebook for todos, memos, a diary, trip notes, and dates. The UI is **Next.js** (App Router) + **TypeScript** + **Tailwind**. The API is **FastAPI**. Data is in **Postgres**. Deploy with **Docker Compose**.
+Personal self-hosted notebook for todos, memos, saved logins, a diary, trip notes, and dates. The UI is **Next.js** (App Router) + **TypeScript** + **Tailwind**. The API is **FastAPI**. Data is in **Postgres**. Deploy with **Docker Compose**.
 
 The browser only talks to Next.js. `/api` is proxied to FastAPI. Sign in with email and password. Each account keeps its own data.
 
@@ -10,16 +10,14 @@ The browser only talks to Next.js. `/api` is proxied to FastAPI. Sign in with em
 
 | Page | Path | What it keeps |
 | --- | --- | --- |
-| Todos | `/` | Todos with a due date, time, urgency, and an optional daily, weekly, or monthly repeat. The page also shows today's anniversaries, diary, and spending |
-| Memos | `/memo` | Notes with a title and body |
+| Todos | `/` | The list, plus a month calendar and a timer on the same page. Todos have a due date, time, urgency, and an optional daily, weekly, or monthly repeat. The list also shows today's anniversaries, diary, and spending. `/calendar` and `/timer` redirect here |
+| Memos | `/memo` | Notes with a title and body, and trip notes with places, dates, and stops. `/guides` redirects to the trip notes |
+| Vault | `/vault` | Logins for sites and apps. Passwords are encrypted and hidden until revealed |
 | Diary | `/diary` | Entries with a mood and body. Several can share a day. `/mood` redirects here |
 | Ledger | `/ledger` | Income and expenses, a monthly balance, category budgets, and CSV import and export |
-| Guides | `/guides` | Trip notes and plans, with places, dates, and stops |
 | Days | `/days` | Anniversaries, one-day countdowns, and date spans. Switch with `?section=`. `/anniversary`, `/countdown`, and `/span` redirect here |
-| Calendar | `/calendar` | A month view of todos, anniversaries, and diary entries |
-| Timer | `/timer` | A countdown and a stopwatch, stored on the account |
 
-The header searches todos, memos, diary entries, and guides. The account page can export everything. Email, password, and theme color are stored on the account. Directory layout and API routes are in [docs/目录结构.md](docs/目录结构.md). Each deploy is recorded in [docs/更新日志.md](docs/更新日志.md). Both are in Chinese.
+The header searches todos, memos, diary entries, guides, and saved login names or accounts. The account page can export everything, including saved logins. Email, password, and theme color are stored on the account. Directory layout and API routes are in [docs/目录结构.md](docs/目录结构.md). Each deploy is recorded in [docs/更新日志.md](docs/更新日志.md). Both are in Chinese.
 
 ## Requirements
 

@@ -11,6 +11,7 @@ from app.ledger import list_budgets, list_entries
 from app.memos import list_memos
 from app.spans import list_spans
 from app.todos import list_todos, utcnow
+from app.vault import list_entries as list_vault_entries
 
 
 def export_account(db: Session, user_id: str) -> bytes:
@@ -26,5 +27,6 @@ def export_account(db: Session, user_id: str) -> bytes:
         "spans": list_spans(db, user_id, today),
         "ledger": list_entries(db, user_id, None),
         "budgets": list_budgets(db, user_id),
+        "vault": list_vault_entries(db, user_id),
     }
     return json.dumps(payload, ensure_ascii=False, indent=2).encode("utf-8")

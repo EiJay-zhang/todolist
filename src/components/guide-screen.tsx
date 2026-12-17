@@ -37,7 +37,7 @@ function toPayload(input: GuideDraft) {
   };
 }
 
-export function GuideScreen() {
+export function GuideScreen({ embedded = false }: { embedded?: boolean }) {
   const router = useRouter();
   const session = useQuery<SessionResponse>("/api/auth/session");
   const guides = useQuery<GuideResponse>("/api/guides");
@@ -49,10 +49,10 @@ export function GuideScreen() {
   const kind: GuideKind = filter === "all" ? draftKind : filter;
 
   useEffect(() => {
-    if (session.data && !session.data.email) {
+    if (!embedded && session.data && !session.data.email) {
       router.push("/login");
     }
-  }, [router, session.data]);
+  }, [embedded, router, session.data]);
 
   async function change(task: () => Promise<void>) {
     setActionError(null);
@@ -95,13 +95,13 @@ export function GuideScreen() {
   }
 
   const loadError =
-    (session.error && !session.data && session.error) ||
+    (!embedded && session.error && !session.data && session.error) ||
     (guides.error && !guides.data && guides.error) ||
     null;
   if (loadError) {
     return <p className="text-sm text-rose-700 dark:text-rose-400">{loadError}</p>;
   }
-  if (!session.data?.email || !guides.data) {
+  if ((!embedded && !session.data?.email) || !guides.data) {
     return <p className="text-sm text-zinc-500">加载中…</p>;
   }
 
@@ -109,8 +109,8 @@ export function GuideScreen() {
   const startLabel = kind === "plan" ? "出发" : "日期";
   const endLabel = kind === "plan" ? "返回" : "结束";
 
-  return (
-    <AppFrame email={session.data.email} title="攻略笔记" active="guides">
+  const body = (
+    <>
       <p className="mb-4 text-sm text-zinc-500">
         攻略记下路过的地方，计划排好接下来要去的行程。动线里每一站写时间和地方，两站之间写出行方式。
       </p>
@@ -226,6 +226,14 @@ export function GuideScreen() {
           ))}
         </ul>
       )}
+    </>
+  );
+  if (embedded || !session.data?.email) {
+    return body;
+  }
+  return (
+    <AppFrame email={session.data.email} title="攻略笔记" active="memo">
+      {body}
     </AppFrame>
   );
 }

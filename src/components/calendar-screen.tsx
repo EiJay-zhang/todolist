@@ -19,7 +19,7 @@ type CountdownResponse = { countdowns: CountdownItem[] };
 type SpanResponse = { spans: SpanItem[] };
 type DiaryResponse = { diaries: DiaryItem[] };
 
-export function CalendarScreen() {
+export function CalendarScreen({ embedded = false }: { embedded?: boolean }) {
   const router = useRouter();
   const session = useQuery<SessionResponse>("/api/auth/session");
   const todos = useQuery<TodoResponse>("/api/todos");
@@ -30,10 +30,10 @@ export function CalendarScreen() {
   const [actionError, setActionError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (session.data && !session.data.email) {
+    if (!embedded && session.data && !session.data.email) {
       router.push("/login");
     }
-  }, [router, session.data]);
+  }, [embedded, router, session.data]);
 
   async function change(task: () => Promise<void>) {
     setActionError(null);
@@ -48,7 +48,7 @@ export function CalendarScreen() {
   }
 
   const loadError =
-    (session.error && !session.data && session.error) ||
+    (!embedded && session.error && !session.data && session.error) ||
     (todos.error && !todos.data && todos.error) ||
     (anniversaries.error && !anniversaries.data && anniversaries.error) ||
     (countdowns.error && !countdowns.data && countdowns.error) ||
@@ -58,12 +58,12 @@ export function CalendarScreen() {
   if (loadError) {
     return <p className="text-sm text-rose-700 dark:text-rose-400">{loadError}</p>;
   }
-  if (!session.data?.email || !todos.data || !anniversaries.data || !countdowns.data || !spans.data || !diaries.data) {
+  if ((!embedded && !session.data?.email) || !todos.data || !anniversaries.data || !countdowns.data || !spans.data || !diaries.data) {
     return <p className="text-sm text-zinc-500">加载中…</p>;
   }
 
-  return (
-    <AppFrame email={session.data.email} title="日历" active="calendar">
+  const board = (
+    <>
       {actionError ? (
         <p className="mb-4 text-sm text-rose-700 dark:text-rose-400">{actionError}</p>
       ) : null}
@@ -124,6 +124,14 @@ export function CalendarScreen() {
           )
         }
       />
+    </>
+  );
+  if (embedded || !session.data?.email) {
+    return board;
+  }
+  return (
+    <AppFrame email={session.data.email} title="日历" active="todos">
+      {board}
     </AppFrame>
   );
 }

@@ -48,7 +48,7 @@ function ExportSection() {
       <div className="space-y-1">
         <h2 className="text-sm font-medium">导出</h2>
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          下载这个账号的待办、备忘录、日记、攻略、日子和账单。文件是 JSON，不含密码。
+          下载这个账号的待办、备忘录、日记、攻略、日子、账单和账号密码。文件是 JSON。登录密码不会写进去，记下的账号密码会写进去。
         </p>
       </div>
       <button

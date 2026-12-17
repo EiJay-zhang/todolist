@@ -15,10 +15,11 @@ type SearchResponse = {
   memos: { id: string; title: string; excerpt: string }[];
   diaries: { id: string; date: string; mood: string; excerpt: string }[];
   guides: { id: string; title: string; kind: GuideKind; place: string }[];
+  vault?: { id: string; name: string; account: string }[];
 };
 
 const fieldClass =
-  "min-w-0 flex-1 rounded-xl border border-zinc-200 bg-white/90 px-3 py-2 text-sm shadow-sm outline-none transition focus:border-zinc-400 focus:ring-4 focus:ring-zinc-200/80 dark:border-zinc-800 dark:bg-zinc-950 dark:focus:ring-zinc-800";
+  "min-w-0 flex-1 rounded-xl border border-zinc-200 bg-white/90 px-3 py-2.5 text-sm shadow-sm outline-none transition placeholder:text-zinc-400 focus:border-zinc-400 focus:ring-4 focus:ring-zinc-200/80 dark:border-zinc-800 dark:bg-zinc-950 dark:placeholder:text-zinc-500 dark:focus:ring-zinc-800";
 
 export function SearchScreen() {
   const router = useRouter();
@@ -42,7 +43,11 @@ export function SearchScreen() {
   return (
     <AppFrame email={session.data.email} title="搜索" active="search">
       <SearchForm key={q} q={q} onSearch={(next) => router.push(`/search?q=${encodeURIComponent(next)}`)} />
-      {q ? <SearchResults q={q} /> : <p className="mt-6 text-sm text-zinc-500">搜标题和正文。</p>}
+      {q ? (
+        <SearchResults q={q} />
+      ) : (
+        <p className="mt-4 text-sm leading-6 text-zinc-500">在待办、备忘录、日记、攻略和账号里找。密码不会被搜到。</p>
+      )}
     </AppFrame>
   );
 }
@@ -68,13 +73,14 @@ function SearchForm({ q, onSearch }: { q: string; onSearch: (query: string) => v
         id="search-q"
         value={draft}
         maxLength={40}
-        placeholder="待办、备忘录、日记、攻略"
+        autoFocus
+        placeholder="要找的内容"
         onChange={(event) => setDraft(event.target.value)}
         className={fieldClass}
       />
       <button
         type="submit"
-        className="rounded-xl bg-zinc-950 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-zinc-800 dark:bg-zinc-50 dark:text-zinc-950 dark:hover:bg-white"
+        className="shrink-0 rounded-xl bg-zinc-950 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-zinc-800 dark:bg-zinc-50 dark:text-zinc-950 dark:hover:bg-white"
       >
         搜索
       </button>
@@ -96,7 +102,8 @@ function SearchResults({ q }: { q: string }) {
       href: "/",
       items: result.data.todos.map((item) => ({
         id: item.id,
-        label: item.done ? `${item.title} · 已完成` : item.title,
+        title: item.title,
+        detail: item.done ? "已完成" : "",
       })),
     },
     {
@@ -104,7 +111,8 @@ function SearchResults({ q }: { q: string }) {
       href: "/memo",
       items: result.data.memos.map((item) => ({
         id: item.id,
-        label: item.excerpt ? `${item.title} · ${item.excerpt}` : item.title,
+        title: item.title,
+        detail: item.excerpt && item.excerpt !== item.title ? item.excerpt : "",
       })),
     },
     {
@@ -112,15 +120,26 @@ function SearchResults({ q }: { q: string }) {
       href: "/diary",
       items: result.data.diaries.map((item) => ({
         id: item.id,
-        label: [item.date, moodLabel(item.mood), item.excerpt].filter(Boolean).join(" · "),
+        title: [item.date, moodLabel(item.mood)].filter(Boolean).join(" · "),
+        detail: item.excerpt,
+      })),
+    },
+    {
+      title: "账号密码",
+      href: "/vault",
+      items: (result.data.vault ?? []).map((item) => ({
+        id: item.id,
+        title: item.name,
+        detail: item.account,
       })),
     },
     {
       title: "攻略",
-      href: "/guides",
+      href: "/memo?section=guide",
       items: result.data.guides.map((item) => ({
         id: item.id,
-        label: [guideKindLabel[item.kind], item.title, item.place].filter(Boolean).join(" · "),
+        title: item.title,
+        detail: [guideKindLabel[item.kind], item.place].filter(Boolean).join(" · "),
       })),
     },
   ];
@@ -130,15 +149,19 @@ function SearchResults({ q }: { q: string }) {
   }
   return (
     <div className="mt-8 space-y-6">
+      <p className="text-sm text-zinc-500">找到 {total} 条</p>
       {groups.map((group) =>
         group.items.length === 0 ? null : (
-          <section key={group.title} className="space-y-2">
-            <h2 className="text-sm font-medium text-zinc-500">{group.title}</h2>
-            <ul className="space-y-1 text-sm">
+          <section key={group.title}>
+            <h2 className="mb-2 text-sm font-medium text-zinc-500">{group.title}</h2>
+            <ul className="overflow-hidden rounded-2xl border border-zinc-200 bg-white/60 dark:border-zinc-800 dark:bg-zinc-950/40">
               {group.items.map((item) => (
-                <li key={item.id}>
-                  <Link href={group.href} className="hover:text-zinc-950 dark:hover:text-zinc-50">
-                    {item.label}
+                <li key={item.id} className="border-b border-zinc-200 last:border-b-0 dark:border-zinc-800">
+                  <Link href={group.href} className="block min-w-0 px-4 py-3 transition hover:bg-white dark:hover:bg-zinc-900">
+                    <span className="block truncate text-sm font-medium">{item.title}</span>
+                    {item.detail ? (
+                      <span className="mt-1 block truncate text-sm text-zinc-500">{item.detail}</span>
+                    ) : null}
                   </Link>
                 </li>
               ))}

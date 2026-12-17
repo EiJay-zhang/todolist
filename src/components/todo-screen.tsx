@@ -1,8 +1,11 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { AppFrame } from "@/components/app-frame";
+import { CalendarScreen } from "@/components/calendar-screen";
+import { SectionNav } from "@/components/section-nav";
+import { TimerScreen } from "@/components/timer-screen";
 import { TodayStrip } from "@/components/today-strip";
 import { TodoGroups } from "@/components/todo-group";
 import { useQuery } from "@/components/use-query";
@@ -15,19 +18,59 @@ type TodoResponse = { todos: TodoItem[] };
 const fieldClass =
   "min-w-0 flex-1 rounded-xl border border-zinc-200 bg-white/90 px-3 py-2 text-sm shadow-sm outline-none transition focus:border-zinc-400 focus:ring-4 focus:ring-zinc-200/80 dark:border-zinc-800 dark:bg-zinc-950 dark:focus:ring-zinc-800";
 
+const views = [
+  { id: "list", label: "列表" },
+  { id: "calendar", label: "日历" },
+  { id: "timer", label: "计时" },
+] as const;
+
+type View = (typeof views)[number]["id"];
+
+function viewOf(value: string | null): View {
+  if (value === "calendar" || value === "timer") {
+    return value;
+  }
+  return "list";
+}
+
+function viewHref(view: View) {
+  return view === "list" ? "/" : `/?view=${view}`;
+}
+
 export function TodoScreen() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const view = viewOf(searchParams.get("view"));
   const session = useQuery<SessionResponse>("/api/auth/session");
-  const todos = useQuery<TodoResponse>("/api/todos");
-  const [actionError, setActionError] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
-  const [urgencyFilter, setUrgencyFilter] = useState<Urgency | "all">("all");
 
   useEffect(() => {
     if (session.data && !session.data.email) {
       router.push("/login");
     }
   }, [router, session.data]);
+
+  if (session.error && !session.data) {
+    return <p className="text-sm text-rose-700 dark:text-rose-400">{session.error}</p>;
+  }
+  if (!session.data?.email) {
+    return <p className="text-sm text-zinc-500">加载中…</p>;
+  }
+
+  return (
+    <AppFrame email={session.data.email} title="待办" active="todos">
+      <SectionNav label="待办" items={views} current={view} hrefFor={viewHref} />
+      {view === "calendar" ? <CalendarScreen embedded /> : null}
+      {view === "timer" ? <TimerScreen embedded /> : null}
+      {view === "list" ? <TodoList /> : null}
+    </AppFrame>
+  );
+}
+
+function TodoList() {
+  const todos = useQuery<TodoResponse>("/api/todos");
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+  const [urgencyFilter, setUrgencyFilter] = useState<Urgency | "all">("all");
 
   async function change(task: () => Promise<void>) {
     setActionError(null);
@@ -66,14 +109,11 @@ export function TodoScreen() {
     }
   }
 
-  const loadError =
-    (session.error && !session.data && session.error) ||
-    (todos.error && !todos.data && todos.error) ||
-    null;
+  const loadError = (todos.error && !todos.data && todos.error) || null;
   if (loadError) {
     return <p className="text-sm text-rose-700 dark:text-rose-400">{loadError}</p>;
   }
-  if (!session.data?.email || !todos.data) {
+  if (!todos.data) {
     return <p className="text-sm text-zinc-500">加载中…</p>;
   }
 
@@ -81,7 +121,7 @@ export function TodoScreen() {
     urgencyFilter === "all" ? todos.data.todos : todos.data.todos.filter((todo) => todo.urgency === urgencyFilter);
 
   return (
-    <AppFrame email={session.data.email} title="待办" active="todos">
+    <>
       <TodayStrip />
       <form onSubmit={(event) => void onSubmit(event)} className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
         <label htmlFor="title" className="sr-only">
@@ -218,7 +258,7 @@ export function TodoScreen() {
         />
         )}
       </div>
-    </AppFrame>
+    </>
   );
 }
 

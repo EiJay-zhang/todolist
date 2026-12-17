@@ -848,3 +848,53 @@ def test_export_and_budgets(client: TestClient):
     assert removed.status_code == 200
     assert client.get("/api/ledger/budgets").json()["budgets"] == []
     assert client.delete(f"/api/ledger/budgets/{budget['id']}").status_code == 404
+
+
+def test_vault_is_encrypted_and_private(client: TestClient):
+    blocked = client.get("/api/vault")
+    assert blocked.status_code == 401
+
+    _login(client)
+    missing = client.post("/api/vault", json={"name": "邮箱", "account": "me@example.com"})
+    assert missing.status_code == 400
+
+    created = client.post(
+        "/api/vault",
+        json={"name": " 邮箱 ", "account": " me@example.com ", "password": "correct horse", "note": " 备用 "},
+    )
+    assert created.status_code == 201
+    item = created.json()["entry"]
+    assert item["name"] == "邮箱"
+    assert item["account"] == "me@example.com"
+    assert item["password"] == "correct horse"
+    assert item["note"] == "备用"
+
+    from sqlalchemy import text
+
+    from app.db import get_engine
+
+    with get_engine().connect() as conn:
+        stored = conn.execute(text('SELECT secret FROM "VaultEntry"')).scalar_one()
+    assert "correct horse" not in stored
+
+    kept = client.patch(f"/api/vault/{item['id']}", json={"note": "常用"})
+    assert kept.status_code == 200
+    assert kept.json()["entry"]["password"] == "correct horse"
+    assert kept.json()["entry"]["note"] == "常用"
+
+    changed = client.patch(f"/api/vault/{item['id']}", json={"password": "next-secret"})
+    assert changed.json()["entry"]["password"] == "next-secret"
+
+    found = client.get("/api/search", params={"q": "邮箱"}).json()["vault"]
+    assert found[0]["account"] == "me@example.com"
+    assert "password" not in found[0]
+    assert client.get("/api/search", params={"q": "next-secret"}).json()["vault"] == []
+
+    exported = client.get("/api/export").json()["vault"]
+    assert exported[0]["password"] == "next-secret"
+
+    client.post("/api/auth/logout")
+    _login(client, "other@example.com")
+    assert client.get("/api/vault").json()["entries"] == []
+    assert client.patch(f"/api/vault/{item['id']}", json={"name": "抢走"}).status_code == 404
+    assert client.delete(f"/api/vault/{item['id']}").status_code == 404

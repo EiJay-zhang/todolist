@@ -51,6 +51,16 @@ from app.security import (
     set_session_cookie,
     setup_account,
 )
+from app.vault import (
+    create_entry as create_vault_entry,
+    delete_entry as delete_vault_entry,
+    list_entries as list_vault_entries,
+    read_account,
+    read_name,
+    read_secret,
+    read_vault_note,
+    update_entry as update_vault_entry,
+)
 from app.todos import (
     create_todo,
     delete_completed,
@@ -456,6 +466,72 @@ def _memo_body(value: object) -> str:
         return read_body(value)
     except ValueError as exc:
         raise ApiError(str(exc), 400) from None
+
+
+def _vault_fields(body: dict[str, object], *, creating: bool) -> dict[str, object]:
+    fields: dict[str, object] = {}
+    try:
+        if creating or "name" in body:
+            fields["name"] = read_name(body.get("name"))
+        if creating or "account" in body:
+            fields["account"] = read_account(body.get("account"))
+        if creating or "password" in body:
+            secret = read_secret(body.get("password"), required=creating)
+            if secret is not None:
+                fields["password"] = secret
+        if creating or "note" in body:
+            fields["note"] = read_vault_note(body.get("note"))
+    except ValueError as exc:
+        raise ApiError(str(exc), 400) from None
+    return fields
+
+
+@router.get("/vault")
+def get_vault(request: Request, db: Session = Depends(get_db)):
+    user = require_user(request, db)
+    return {"entries": list_vault_entries(db, user.id)}
+
+
+@router.post("/vault")
+async def post_vault(request: Request, response: Response, db: Session = Depends(get_db)):
+    user = require_user(request, db)
+    body = await json_object(request)
+    fields = _vault_fields(body, creating=True)
+    created = create_vault_entry(
+        db,
+        user.id,
+        str(fields["name"]),
+        str(fields["account"]),
+        str(fields["password"]),
+        str(fields["note"]),
+    )
+    response.status_code = 201
+    return {"entry": created}
+
+
+@router.patch("/vault/{entry_id}")
+async def patch_vault(entry_id: str, request: Request, db: Session = Depends(get_db)):
+    user = require_user(request, db)
+    if not _valid_id(entry_id):
+        raise ApiError("找不到这条记录", 404)
+    body = await json_object(request)
+    fields = _vault_fields(body, creating=False)
+    if not fields:
+        raise ApiError("没有要修改的内容", 400)
+    updated = update_vault_entry(db, user.id, entry_id, fields)
+    if updated is None:
+        raise ApiError("找不到这条记录", 404)
+    return {"entry": updated}
+
+
+@router.delete("/vault/{entry_id}")
+def remove_vault(entry_id: str, request: Request, db: Session = Depends(get_db)):
+    user = require_user(request, db)
+    if not _valid_id(entry_id):
+        raise ApiError("找不到这条记录", 404)
+    if not delete_vault_entry(db, user.id, entry_id):
+        raise ApiError("找不到这条记录", 404)
+    return {"ok": True}
 
 
 @router.get("/memos")
