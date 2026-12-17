@@ -1,5 +1,5 @@
 import calendar
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 
 def today_iso() -> str:
@@ -70,6 +70,32 @@ def span_status(start_iso: str, end_iso: str, today: str) -> dict[str, object]:
     else:
         label = f"已过 {elapsed} 天，还有 {until_end} 天"
     return {"days": total, "progress": progress, "phase": "ongoing", "label": label}
+
+
+def advance_date(day: date, repeat: str, anchor_day: int) -> date:
+    if repeat == "daily":
+        return day + timedelta(days=1)
+    if repeat == "weekly":
+        return day + timedelta(days=7)
+    if repeat == "monthly":
+        year = day.year
+        month = day.month + 1
+        if month == 13:
+            year += 1
+            month = 1
+        last = calendar.monthrange(year, month)[1]
+        return date(year, month, min(anchor_day, last))
+    raise ValueError("重复方式不正确")
+
+
+def next_occurrence(day: date, repeat: str, today: date) -> date:
+    anchor = day.day
+    cursor = day
+    for _ in range(4800):
+        cursor = advance_date(cursor, repeat, anchor)
+        if cursor >= today:
+            return cursor
+    return cursor
 
 
 def anniversary_label(date_iso: str, today: str) -> str:

@@ -51,15 +51,19 @@ export function KindToggle({
 export function CategoryPicker({
   kind,
   value,
+  extra = [],
   onChange,
 }: {
   kind: LedgerKind;
   value: string;
+  extra?: string[];
   onChange: (category: string) => void;
 }) {
+  const presets = categoriesFor(kind);
+  const options = [...presets, ...extra.filter((item) => !presets.includes(item))];
   return (
     <div className="flex flex-wrap gap-1" role="group" aria-label="分类">
-      {categoriesFor(kind).map((item) => {
+      {options.map((item) => {
         const current = value === item;
         return (
           <button
@@ -87,6 +91,7 @@ export function LedgerRow({
   date,
   category,
   note,
+  extra = [],
   editing,
   onEdit,
   onClose,
@@ -98,6 +103,7 @@ export function LedgerRow({
   date: string;
   category: string;
   note: string;
+  extra?: string[];
   editing: boolean;
   onEdit: () => void;
   onClose: () => void;
@@ -114,6 +120,7 @@ export function LedgerRow({
         date={date}
         category={category}
         note={note}
+        extra={extra}
         onClose={onClose}
         onSave={onSave}
       />
@@ -158,6 +165,7 @@ function LedgerEdit({
   date,
   category,
   note,
+  extra,
   onClose,
   onSave,
 }: {
@@ -166,6 +174,7 @@ function LedgerEdit({
   date: string;
   category: string;
   note: string;
+  extra: string[];
   onClose: () => void;
   onSave: (input: { kind: LedgerKind; amount: number; date: string; category: string; note: string }) => Promise<boolean>;
 }) {
@@ -209,12 +218,14 @@ function LedgerEdit({
           value={draftKind}
           onChange={(next) => {
             setDraftKind(next);
-            if (!categoriesFor(next).includes(draftCategory)) {
+            const previous = categoriesFor(draftKind);
+            const upcoming = categoriesFor(next);
+            if (previous.includes(draftCategory) && !upcoming.includes(draftCategory)) {
               setDraftCategory("");
             }
           }}
         />
-        <CategoryPicker kind={draftKind} value={draftCategory} onChange={setDraftCategory} />
+        <CategoryPicker kind={draftKind} value={draftCategory} extra={extra} onChange={setDraftCategory} />
         <input
           name="category"
           value={draftCategory}

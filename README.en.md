@@ -10,15 +10,16 @@ The browser only talks to Next.js. `/api` is proxied to FastAPI. Sign in with em
 
 | Page | Path | What it keeps |
 | --- | --- | --- |
-| Todos | `/` | Todos with a due date, time, and urgency |
+| Todos | `/` | Todos with a due date, time, urgency, and an optional daily, weekly, or monthly repeat. The page also shows today's anniversaries, diary, and spending |
 | Memos | `/memo` | Notes with a title and body |
 | Diary | `/diary` | Entries with a mood and body. Several can share a day. `/mood` redirects here |
+| Ledger | `/ledger` | Income and expenses, a monthly balance, category budgets, and CSV import and export |
 | Guides | `/guides` | Trip notes and plans, with places, dates, and stops |
 | Days | `/days` | Anniversaries, one-day countdowns, and date spans. Switch with `?section=`. `/anniversary`, `/countdown`, and `/span` redirect here |
-| Calendar | `/calendar` | A month view of todos and anniversaries |
+| Calendar | `/calendar` | A month view of todos, anniversaries, and diary entries |
 | Timer | `/timer` | A countdown and a stopwatch, stored on the account |
 
-Account email, password, and theme color are stored on the account. Directory layout and API routes are in [docs/目录结构.md](docs/目录结构.md). Each deploy is recorded in [docs/更新日志.md](docs/更新日志.md). Both are in Chinese.
+The header searches todos, memos, diary entries, and guides. The account page can export everything. Email, password, and theme color are stored on the account. Directory layout and API routes are in [docs/目录结构.md](docs/目录结构.md). Each deploy is recorded in [docs/更新日志.md](docs/更新日志.md). Both are in Chinese.
 
 ## Requirements
 

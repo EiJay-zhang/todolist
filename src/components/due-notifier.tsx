@@ -2,40 +2,45 @@
 
 import { useEffect } from "react";
 import { api } from "@/lib/client-api";
-import { todoDue, type TodoItem } from "@/lib/todos";
+import { formatLocalDate } from "@/lib/dates";
+import { collectNotices, type Notice } from "@/lib/reminders";
+import type { AnniversaryItem } from "@/lib/anniversaries";
+import type { CountdownItem } from "@/lib/countdowns";
+import type { TodoItem } from "@/lib/todos";
 
-const NOTIFIED_KEY = "todolist.notified";
+const NOTIFIED_KEY = "todolist.notified.v2";
 
-function remember(key: string) {
-  const seen = new Set(JSON.parse(sessionStorage.getItem(NOTIFIED_KEY) ?? "[]") as string[]);
-  if (seen.has(key)) {
-    return false;
+function loadSeen() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(NOTIFIED_KEY) ?? "[]") as unknown;
+    if (!Array.isArray(raw)) {
+      return new Set<string>();
+    }
+    return new Set(raw.filter((item): item is string => typeof item === "string"));
+  } catch {
+    return new Set<string>();
   }
-  seen.add(key);
-  sessionStorage.setItem(NOTIFIED_KEY, JSON.stringify([...seen].slice(-100)));
-  return true;
 }
 
-function notifyDue(todos: TodoItem[]) {
-  if (typeof Notification === "undefined" || Notification.permission !== "granted") {
+function saveSeen(seen: Set<string>) {
+  localStorage.setItem(NOTIFIED_KEY, JSON.stringify([...seen].slice(-200)));
+}
+
+function showNotices(notices: Notice[]) {
+  if (typeof Notification === "undefined" || Notification.permission !== "granted" || notices.length === 0) {
     return;
   }
-  const now = Date.now();
-  for (const todo of todos) {
-    if (todo.done || !todo.dueDate || !todo.dueTime || todoDue(todo, new Date(now)) !== "overdue") {
-      continue;
-    }
-    const [year, month, day] = todo.dueDate.split("-").map(Number);
-    const [hour, minute] = todo.dueTime.split(":").map(Number);
-    const due = new Date(year, month - 1, day, hour, minute, 0, 0).getTime();
-    if (now - due < 0 || now - due >= 60_000) {
-      continue;
-    }
-    const key = `${todo.id}:${todo.dueDate}:${todo.dueTime}`;
-    if (!remember(key)) {
-      continue;
-    }
-    new Notification(todo.title, { body: `${todo.dueTime} 到点了` });
+  const seen = loadSeen();
+  for (const notice of notices) {
+    seen.add(notice.key);
+  }
+  saveSeen(seen);
+  const visible = notices.slice(0, 3);
+  for (const notice of visible) {
+    new Notification(notice.title, { body: notice.body });
+  }
+  if (notices.length > visible.length) {
+    new Notification("还有提醒", { body: `另外 ${notices.length - visible.length} 条` });
   }
 }
 
@@ -44,10 +49,25 @@ export function DueNotifier() {
     let cancel = false;
     async function check() {
       try {
-        const payload = await api<{ todos: TodoItem[] }>("/api/todos");
-        if (!cancel) {
-          notifyDue(payload.todos);
+        const [todos, anniversaries, countdowns] = await Promise.all([
+          api<{ todos: TodoItem[] }>("/api/todos"),
+          api<{ anniversaries: AnniversaryItem[] }>("/api/anniversaries"),
+          api<{ countdowns: CountdownItem[] }>("/api/countdowns"),
+        ]);
+        if (cancel) {
+          return;
         }
+        const now = Date.now();
+        showNotices(
+          collectNotices({
+            now,
+            today: formatLocalDate(new Date(now)),
+            todos: todos.todos,
+            anniversaries: anniversaries.anniversaries,
+            countdowns: countdowns.countdowns,
+            seen: loadSeen(),
+          }),
+        );
       } catch {
         // 未登录时不提醒。
       }

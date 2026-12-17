@@ -735,3 +735,116 @@ def test_ledger_import_and_export(client: TestClient):
     removed = client.delete(f"/api/ledger/{item['id']}")
     assert removed.status_code == 200
     assert client.delete("/api/ledger/doesnotexist").status_code == 404
+
+
+def _login(client: TestClient, email: str = "me@example.com") -> None:
+    client.post(
+        "/api/auth/setup",
+        json={"email": email, "password": "password1", "confirm": "password1"},
+    )
+
+
+def test_repeat_spawns_the_next_todo_and_clear_removes_done(client: TestClient):
+    _login(client)
+    bad = client.post("/api/todos", json={"title": "浇水", "dueDate": "2026-12-16", "repeat": "yearly"})
+    assert bad.status_code == 400
+
+    created = client.post(
+        "/api/todos",
+        json={"title": "浇水", "dueDate": "2020-01-01", "dueTime": "09:00", "repeat": "daily", "urgency": "high"},
+    )
+    assert created.status_code == 201
+    item = created.json()["todo"]
+    assert item["repeat"] == "daily"
+
+    done = client.patch(f"/api/todos/{item['id']}", json={"done": True})
+    assert done.status_code == 200
+    assert done.json()["todo"]["done"] is True
+
+    from app.dates import today_iso
+
+    listed = client.get("/api/todos").json()["todos"]
+    opened = [todo for todo in listed if not todo["done"]]
+    assert len(opened) == 1
+    assert opened[0]["title"] == "浇水"
+    assert opened[0]["dueDate"] == today_iso()
+    assert opened[0]["dueTime"] == "09:00"
+    assert opened[0]["urgency"] == "high"
+    assert opened[0]["repeat"] == "daily"
+
+    again = client.patch(f"/api/todos/{item['id']}", json={"done": True})
+    assert again.status_code == 200
+    assert len([todo for todo in client.get("/api/todos").json()["todos"] if not todo["done"]]) == 1
+
+    cleared = client.delete("/api/todos/completed")
+    assert cleared.status_code == 200
+    assert cleared.json()["deleted"] == 1
+    assert all(not todo["done"] for todo in client.get("/api/todos").json()["todos"])
+
+
+def test_search_stays_inside_the_account(client: TestClient):
+    blocked = client.get("/api/search?q=买菜")
+    assert blocked.status_code == 401
+
+    _login(client)
+    empty = client.get("/api/search")
+    assert empty.status_code == 400
+
+    client.post("/api/todos", json={"title": "买菜"})
+    client.post("/api/memos", json={"title": "清单", "body": "记得买菜"})
+    client.post("/api/diaries", json={"mood": "glad", "date": "2026-12-16", "body": "今天去买菜"})
+    client.post("/api/guides", json={"title": "买菜路线", "kind": "guide", "place": "楼下"})
+    client.post("/api/todos", json={"title": "100%"})
+
+    found = client.get("/api/search", params={"q": "买菜"}).json()
+    assert [item["title"] for item in found["todos"]] == ["买菜"]
+    assert found["memos"][0]["title"] == "清单"
+    assert "买菜" in found["memos"][0]["excerpt"]
+    assert found["diaries"][0]["date"] == "2026-12-16"
+    assert found["guides"][0]["title"] == "买菜路线"
+
+    percent = client.get("/api/search", params={"q": "100%"}).json()["todos"]
+    assert [item["title"] for item in percent] == ["100%"]
+    assert client.get("/api/search", params={"q": "_"}).json()["todos"] == []
+
+    client.post("/api/auth/logout")
+    _login(client, "other@example.com")
+    hidden = client.get("/api/search", params={"q": "买菜"}).json()
+    assert hidden["todos"] == []
+    assert hidden["memos"] == []
+    assert hidden["diaries"] == []
+    assert hidden["guides"] == []
+
+
+def test_export_and_budgets(client: TestClient):
+    blocked = client.get("/api/export")
+    assert blocked.status_code == 401
+
+    _login(client)
+    client.post("/api/todos", json={"title": "买菜", "dueDate": "2026-12-16"})
+    missing = client.put("/api/ledger/budgets", json={"category": "  ", "amount": 100})
+    assert missing.status_code == 400
+
+    saved = client.put("/api/ledger/budgets", json={"category": " 餐饮 ", "amount": 20000})
+    assert saved.status_code == 200
+    budget = saved.json()["budget"]
+    assert budget["category"] == "餐饮"
+    assert budget["amount"] == 20000
+
+    updated = client.put("/api/ledger/budgets", json={"category": "餐饮", "amount": 30000})
+    assert updated.json()["budget"]["id"] == budget["id"]
+    assert updated.json()["budget"]["amount"] == 30000
+    assert len(client.get("/api/ledger/budgets").json()["budgets"]) == 1
+
+    exported = client.get("/api/export")
+    assert exported.status_code == 200
+    assert exported.headers["content-type"].startswith("application/json")
+    payload = exported.json()
+    assert payload["todos"][0]["title"] == "买菜"
+    assert payload["budgets"][0]["category"] == "餐饮"
+    assert "password" not in exported.text
+
+    removed = client.delete(f"/api/ledger/budgets/{budget['id']}")
+    assert removed.status_code == 200
+    assert client.get("/api/ledger/budgets").json()["budgets"] == []
+    assert client.delete(f"/api/ledger/budgets/{budget['id']}").status_code == 404

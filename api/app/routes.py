@@ -15,24 +15,29 @@ from app.countdowns import create_countdown, delete_countdown, list_countdowns, 
 from app.dates import today_iso
 from app.db import get_db
 from app.errors import ApiError
+from app.exporting import export_account
 from app.guides import create_guide, delete_guide, list_guides, read_stops, update_guide
 from app.ledger import (
     create_entry,
+    delete_budget,
     delete_entry,
     export_csv,
     import_csv,
+    list_budgets,
+    list_categories,
     list_entries,
     parse_month,
     read_category,
     read_cents,
     read_kind,
     read_note,
+    save_budget,
     update_entry,
 )
 from app.memos import create_memo, delete_memo, list_memos, update_memo
 from app.diaries import create_diary, delete_diary, list_diaries, read_diary, read_mood, update_diary
 from app.prefs import dump_json, load_json, merge_timer, read_theme
-from app.todos import utcnow
+from app.search import read_query, search_account
 from app.spans import create_span, delete_span, list_spans, update_span
 from app.security import (
     change_email,
@@ -46,7 +51,16 @@ from app.security import (
     set_session_cookie,
     setup_account,
 )
-from app.todos import create_todo, delete_todo, list_todos, read_urgency, update_todo
+from app.todos import (
+    create_todo,
+    delete_completed,
+    delete_todo,
+    list_todos,
+    read_repeat,
+    read_urgency,
+    update_todo,
+    utcnow,
+)
 from app.validators import (
     normalize_email,
     parse_date,
@@ -150,6 +164,27 @@ async def patch_prefs(request: Request, db: Session = Depends(get_db)):
     return {"ok": True}
 
 
+@router.get("/search")
+def search(request: Request, q: str = Query(default=""), db: Session = Depends(get_db)):
+    user = require_user(request, db)
+    try:
+        query = read_query(q)
+    except ValueError as exc:
+        raise ApiError(str(exc), 400) from None
+    return search_account(db, user.id, query)
+
+
+@router.get("/export")
+def export_data(request: Request, db: Session = Depends(get_db)):
+    user = require_user(request, db)
+    payload = export_account(db, user.id)
+    return Response(
+        content=payload,
+        media_type="application/json; charset=utf-8",
+        headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote('记事.json')}"},
+    )
+
+
 @router.get("/todos")
 def get_todos(request: Request, db: Session = Depends(get_db)):
     user = require_user(request, db)
@@ -167,11 +202,12 @@ async def post_todo(request: Request, response: Response, db: Session = Depends(
         due_date = parse_date(body.get("dueDate"), required=False)
         due_time = parse_time(body.get("dueTime"), required=False)
         urgency = read_urgency(body.get("urgency"), default=True)
+        repeat = read_repeat(body.get("repeat"), default=True)
     except ValueError as exc:
         raise ApiError(str(exc), 400) from None
     if due_time is not None and due_date is None:
         raise ApiError("请先选择日期", 400)
-    todo = create_todo(db, user.id, title, due_date, due_time, urgency)
+    todo = create_todo(db, user.id, title, due_date, due_time, urgency, repeat)
     response.status_code = 201
     return {"todo": todo}
 
@@ -198,6 +234,11 @@ async def patch_todo(todo_id: str, request: Request, db: Session = Depends(get_d
             fields["urgency"] = read_urgency(body.get("urgency"), default=False)
         except ValueError as exc:
             raise ApiError(str(exc), 400) from None
+    if "repeat" in body:
+        try:
+            fields["repeat"] = read_repeat(body.get("repeat"), default=False)
+        except ValueError as exc:
+            raise ApiError(str(exc), 400) from None
     if "dueDate" in body or "dueTime" in body:
         try:
             if "dueDate" in body:
@@ -215,6 +256,12 @@ async def patch_todo(todo_id: str, request: Request, db: Session = Depends(get_d
     if todo is None:
         raise ApiError("找不到这条待办", 404)
     return {"todo": todo}
+
+
+@router.delete("/todos/completed")
+def remove_completed_todos(request: Request, db: Session = Depends(get_db)):
+    user = require_user(request, db)
+    return {"deleted": delete_completed(db, user.id)}
 
 
 @router.delete("/todos/{todo_id}")
@@ -592,7 +639,8 @@ def _ledger_month(month: Optional[str]) -> Optional[str]:
 @router.get("/ledger")
 def get_ledger(request: Request, month: Optional[str] = Query(default=None), db: Session = Depends(get_db)):
     user = require_user(request, db)
-    return {"entries": list_entries(db, user.id, _ledger_month(month))}
+    chosen = _ledger_month(month)
+    return {"entries": list_entries(db, user.id, chosen), "categories": list_categories(db, user.id)}
 
 
 @router.get("/ledger/export")
@@ -619,6 +667,34 @@ async def import_ledger(request: Request, file: UploadFile = File(...), db: Sess
     except ValueError as exc:
         raise ApiError(str(exc), 400) from None
     return result
+
+
+@router.get("/ledger/budgets")
+def get_budgets(request: Request, db: Session = Depends(get_db)):
+    user = require_user(request, db)
+    return {"budgets": list_budgets(db, user.id)}
+
+
+@router.put("/ledger/budgets")
+async def put_budget(request: Request, db: Session = Depends(get_db)):
+    user = require_user(request, db)
+    body = await json_object(request)
+    try:
+        category = read_category(body.get("category"))
+        amount = read_cents(body.get("amount"))
+    except ValueError as exc:
+        raise ApiError(str(exc), 400) from None
+    return {"budget": save_budget(db, user.id, category, amount)}
+
+
+@router.delete("/ledger/budgets/{budget_id}")
+def remove_budget(budget_id: str, request: Request, db: Session = Depends(get_db)):
+    user = require_user(request, db)
+    if not _valid_id(budget_id):
+        raise ApiError("找不到这个预算", 404)
+    if not delete_budget(db, user.id, budget_id):
+        raise ApiError("找不到这个预算", 404)
+    return {"ok": True}
 
 
 @router.post("/ledger")

@@ -6,6 +6,7 @@ from app.dates import (
     days_between,
     days_passed,
     next_anniversary,
+    next_occurrence,
     occurrence_in_year,
     span_status,
 )
@@ -52,6 +53,15 @@ def test_span_marks_today_on_the_line():
     assert span_status("2026-12-10", "2026-12-10", "2026-12-10")["label"] == "就是今天"
     assert span_status("2026-12-10", "2026-12-20", "2026-12-10")["label"] == "今天开始，还有 10 天"
     assert span_status("2026-12-01", "2026-12-10", "2026-12-10")["label"] == "今天结束，已过 9 天"
+
+
+def test_next_occurrence_keeps_the_day_and_skips_the_past():
+    today = date(2026, 12, 17)
+    assert next_occurrence(date(2026, 12, 16), "daily", today) == date(2026, 12, 17)
+    assert next_occurrence(date(2026, 12, 17), "daily", today) == date(2026, 12, 18)
+    assert next_occurrence(date(2026, 12, 1), "weekly", today) == date(2026, 12, 22)
+    assert next_occurrence(date(2026, 1, 31), "monthly", date(2026, 3, 1)) == date(2026, 3, 31)
+    assert next_occurrence(date(2024, 1, 31), "monthly", date(2024, 2, 1)) == date(2024, 2, 29)
 
 
 def test_same_year_today_has_no_year_count():

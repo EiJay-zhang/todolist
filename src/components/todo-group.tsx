@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { DeleteTodoButton, TodoTitle, UrgencySelect } from "@/components/todo-row";
-import { todoDue, urgencyTone, type TodoItem, type Urgency } from "@/lib/todos";
+import { DeleteTodoButton, RepeatSelect, TodoTitle, UrgencySelect } from "@/components/todo-row";
+import { todoDue, urgencyTone, type Repeat, type TodoItem, type Urgency } from "@/lib/todos";
 
 const whenClass =
   "shrink-0 rounded-xl border border-zinc-200 bg-white/90 px-2 py-1 text-xs text-zinc-700 shadow-sm outline-none disabled:opacity-50 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200";
@@ -14,7 +14,9 @@ export function TodoGroups({
   onSave,
   onDelete,
   onUrgency,
+  onRepeat,
   onSchedule,
+  onClearCompleted,
 }: {
   todos: TodoItem[];
   showDate?: boolean;
@@ -22,7 +24,9 @@ export function TodoGroups({
   onSave: (todo: TodoItem, title: string) => Promise<boolean>;
   onDelete: (todo: TodoItem) => Promise<boolean>;
   onUrgency: (todo: TodoItem, urgency: Urgency) => Promise<boolean>;
+  onRepeat: (todo: TodoItem, repeat: Repeat) => Promise<boolean>;
   onSchedule: (todo: TodoItem, schedule: { dueDate?: string | null; dueTime?: string | null }) => Promise<boolean>;
+  onClearCompleted?: () => Promise<boolean>;
 }) {
   const now = useNow();
   const open = todos.filter((todo) => !todo.done);
@@ -46,6 +50,7 @@ export function TodoGroups({
           onSave={onSave}
           onDelete={onDelete}
           onUrgency={onUrgency}
+          onRepeat={onRepeat}
           onSchedule={onSchedule}
         />
       ) : null}
@@ -58,6 +63,7 @@ export function TodoGroups({
         onSave={onSave}
         onDelete={onDelete}
         onUrgency={onUrgency}
+        onRepeat={onRepeat}
         onSchedule={onSchedule}
       />
       <TodoGroup
@@ -65,10 +71,13 @@ export function TodoGroups({
         todos={done}
         empty="还没有完成的待办。"
         showDate={showDate}
+        collapsible
+        onClear={onClearCompleted}
         onToggle={onToggle}
         onSave={onSave}
         onDelete={onDelete}
         onUrgency={onUrgency}
+        onRepeat={onRepeat}
         onSchedule={onSchedule}
       />
     </div>
@@ -80,33 +89,64 @@ function TodoGroup({
   todos,
   empty,
   showDate,
+  collapsible = false,
+  onClear,
   onToggle,
   onSave,
   onDelete,
   onUrgency,
+  onRepeat,
   onSchedule,
 }: {
   title: string;
   todos: TodoItem[];
   empty: string;
   showDate: boolean;
+  collapsible?: boolean;
+  onClear?: () => Promise<boolean>;
   onToggle: (todo: TodoItem) => Promise<boolean>;
   onSave: (todo: TodoItem, title: string) => Promise<boolean>;
   onDelete: (todo: TodoItem) => Promise<boolean>;
   onUrgency: (todo: TodoItem, urgency: Urgency) => Promise<boolean>;
+  onRepeat: (todo: TodoItem, repeat: Repeat) => Promise<boolean>;
   onSchedule: (todo: TodoItem, schedule: { dueDate?: string | null; dueTime?: string | null }) => Promise<boolean>;
 }) {
+  const [open, setOpen] = useState(!collapsible);
+  const showList = !collapsible || open || todos.length === 0;
   return (
     <section className="space-y-3">
-      <h2 className="flex items-center gap-2 text-sm font-medium text-zinc-500">
-        {title}
-        <span className="rounded-full bg-zinc-100 px-2 py-0.5 font-mono text-xs text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
-          {todos.length}
-        </span>
-      </h2>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="flex items-center gap-2 text-sm font-medium text-zinc-500">
+          {title}
+          <span className="rounded-full bg-zinc-100 px-2 py-0.5 font-mono text-xs text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
+            {todos.length}
+          </span>
+        </h2>
+        {todos.length > 0 ? (
+          <div className="flex gap-3 text-sm text-zinc-500">
+            {onClear ? (
+              <button
+                type="button"
+                onClick={() => {
+                  if (window.confirm("清除全部已完成的待办？")) {
+                    void onClear();
+                  }
+                }}
+              >
+                清除
+              </button>
+            ) : null}
+            {collapsible ? (
+              <button type="button" onClick={() => setOpen((current) => !current)}>
+                {open ? "收起" : "展开"}
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
       {todos.length === 0 ? (
         <p className="text-sm text-zinc-400">{empty}</p>
-      ) : (
+      ) : showList ? (
         <ul className="overflow-hidden rounded-2xl border border-zinc-200 bg-white/60 dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-950/40">
           {todos.map((todo) => (
             <li
@@ -136,6 +176,7 @@ function TodoGroup({
                 />
                 <div className="flex flex-wrap items-center gap-2">
                   <UrgencySelect value={todo.urgency} onChange={(urgency) => void onUrgency(todo, urgency)} />
+                  <RepeatSelect value={todo.repeat} onChange={(repeat) => void onRepeat(todo, repeat)} />
                   {showDate ? (
                     <input
                       type="date"
@@ -167,7 +208,7 @@ function TodoGroup({
             </li>
           ))}
         </ul>
-      )}
+      ) : null}
     </section>
   );
 }

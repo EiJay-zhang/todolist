@@ -1,0 +1,84 @@
+from sqlalchemy import or_, select
+from sqlalchemy.orm import Session
+
+from app.models import Diary, Guide, Memo, Todo
+
+_LIMIT = 30
+
+
+def read_query(value: object) -> str:
+    if not isinstance(value, str):
+        raise ValueError("请填写要找的内容")
+    text = value.strip()
+    if not text:
+        raise ValueError("请填写要找的内容")
+    if len(text) > 40:
+        raise ValueError("搜索内容不能超过 40 字")
+    return text
+
+
+def _contains(column, query: str):
+    escaped = query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return column.ilike(f"%{escaped}%", escape="\\")
+
+
+def _excerpt(text: str, query: str, limit: int = 80) -> str:
+    folded = text.casefold()
+    index = folded.find(query.casefold())
+    if index < 0:
+        snippet = text.strip()
+    else:
+        start = max(0, index - 16)
+        snippet = text.strip()[start : start + limit]
+        if start > 0:
+            snippet = "…" + snippet
+    snippet = " ".join(snippet.split())
+    if len(snippet) > limit:
+        return snippet[: limit - 1].rstrip() + "…"
+    return snippet
+
+
+def search_account(db: Session, user_id: str, query: str) -> dict[str, object]:
+    todos = db.scalars(
+        select(Todo).where(Todo.userId == user_id, _contains(Todo.title, query)).limit(_LIMIT)
+    ).all()
+    memos = db.scalars(
+        select(Memo)
+        .where(Memo.userId == user_id, or_(_contains(Memo.title, query), _contains(Memo.body, query)))
+        .limit(_LIMIT)
+    ).all()
+    diaries = db.scalars(
+        select(Diary).where(Diary.userId == user_id, _contains(Diary.body, query)).limit(_LIMIT)
+    ).all()
+    guides = db.scalars(
+        select(Guide)
+        .where(
+            Guide.userId == user_id,
+            or_(
+                _contains(Guide.title, query),
+                _contains(Guide.place, query),
+                _contains(Guide.body, query),
+                _contains(Guide.stops, query),
+            ),
+        )
+        .limit(_LIMIT)
+    ).all()
+    return {
+        "query": query,
+        "todos": [{"id": row.id, "title": row.title, "done": row.done} for row in todos],
+        "memos": [
+            {"id": row.id, "title": row.title, "excerpt": _excerpt(row.body or row.title, query)} for row in memos
+        ],
+        "diaries": [
+            {
+                "id": row.id,
+                "date": row.day.isoformat(),
+                "mood": row.mood,
+                "excerpt": _excerpt(row.body, query),
+            }
+            for row in diaries
+        ],
+        "guides": [
+            {"id": row.id, "title": row.title, "kind": row.kind, "place": row.place} for row in guides
+        ],
+    }

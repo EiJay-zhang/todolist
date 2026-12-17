@@ -8,7 +8,7 @@ from typing import Optional
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from app.models import LedgerEntry
+from app.models import LedgerBudget, LedgerEntry
 from app.todos import new_id, utcnow
 from app.validators import parse_date
 
@@ -132,6 +132,11 @@ def present_entry(row: LedgerEntry) -> dict[str, object]:
         "note": row.note,
         "createdAt": _timestamp(row.createdAt),
     }
+
+
+def list_categories(db: Session, user_id: str) -> list[str]:
+    rows = db.scalars(select(LedgerEntry.category).where(LedgerEntry.userId == user_id).distinct()).all()
+    return sorted({row for row in rows if row})
 
 
 def list_entries(db: Session, user_id: str, month: Optional[str]) -> list[dict[str, object]]:
@@ -286,3 +291,39 @@ def _insert_many(db: Session, user_id: str, rows: list[tuple[str, int, date, str
     db.add_all(stored)
     db.commit()
     return stored
+
+
+def present_budget(row: LedgerBudget) -> dict[str, object]:
+    return {"id": row.id, "category": row.category, "amount": row.amount}
+
+
+def list_budgets(db: Session, user_id: str) -> list[dict[str, object]]:
+    rows = db.scalars(select(LedgerBudget).where(LedgerBudget.userId == user_id)).all()
+    items = [present_budget(row) for row in rows]
+    return sorted(items, key=lambda item: str(item["category"]))
+
+
+def save_budget(db: Session, user_id: str, category: str, amount: int) -> dict[str, object]:
+    row = db.scalar(select(LedgerBudget).where(LedgerBudget.userId == user_id, LedgerBudget.category == category))
+    now = utcnow()
+    if row is None:
+        row = LedgerBudget(
+            id=new_id(),
+            category=category,
+            amount=amount,
+            createdAt=now,
+            updatedAt=now,
+            userId=user_id,
+        )
+        db.add(row)
+    else:
+        row.amount = amount
+        row.updatedAt = now
+    db.commit()
+    return present_budget(row)
+
+
+def delete_budget(db: Session, user_id: str, budget_id: str) -> bool:
+    result = db.execute(delete(LedgerBudget).where(LedgerBudget.id == budget_id, LedgerBudget.userId == user_id))
+    db.commit()
+    return result.rowcount > 0

@@ -1,11 +1,14 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import Link from "next/link";
 import { TodoGroups } from "@/components/todo-group";
 import { formatDayLabel, monthCells, occursOn } from "@/lib/dates";
 import type { CountdownItem } from "@/lib/countdowns";
+import type { DiaryItem } from "@/lib/diaries";
+import { moodLabel } from "@/lib/moods";
 import type { SpanItem } from "@/lib/spans";
-import { urgencyTone, type TodoItem, type Urgency } from "@/lib/todos";
+import { urgencyTone, type Repeat, type TodoItem, type Urgency } from "@/lib/todos";
 
 const weekdays = ["一", "二", "三", "四", "五", "六", "日"];
 
@@ -14,24 +17,28 @@ export function CalendarBoard({
   anniversaries,
   countdowns = [],
   spans = [],
+  diaries = [],
   today,
   onCreate,
   onToggle,
   onSave,
   onDelete,
   onUrgency,
+  onRepeat,
   onSchedule,
 }: {
   todos: TodoItem[];
   anniversaries: { id: string; title: string; date: string }[];
   countdowns?: CountdownItem[];
   spans?: SpanItem[];
+  diaries?: DiaryItem[];
   today: string;
   onCreate: (title: string, dueDate: string, dueTime: string | null) => Promise<boolean>;
   onToggle: (todo: TodoItem) => Promise<boolean>;
   onSave: (todo: TodoItem, title: string) => Promise<boolean>;
   onDelete: (todo: TodoItem) => Promise<boolean>;
   onUrgency: (todo: TodoItem, urgency: Urgency) => Promise<boolean>;
+  onRepeat: (todo: TodoItem, repeat: Repeat) => Promise<boolean>;
   onSchedule: (todo: TodoItem, schedule: { dueDate?: string | null; dueTime?: string | null }) => Promise<boolean>;
 }) {
   const [year, month] = today.split("-").map(Number);
@@ -40,6 +47,7 @@ export function CalendarBoard({
 
   const cells = monthCells(cursor.year, cursor.month);
   const dayTodos = todos.filter((todo) => todo.dueDate === selected);
+  const dayDiaries = diaries.filter((item) => item.date === selected);
   const dayAnniversaries = anniversaries.filter((item) => occursOn(item.date, selected));
   const marks = new Map<string, { open: number; urgency: Urgency }>();
   for (const todo of todos) {
@@ -90,6 +98,7 @@ export function CalendarBoard({
             const hasAnniversary = anniversaries.some((item) => occursOn(item.date, cell.iso));
             const hasCountdown = countdowns.some((item) => item.date === cell.iso);
             const hasSpan = spans.some((item) => item.startDate <= cell.iso && cell.iso <= item.endDate);
+            const hasDiary = diaries.some((item) => item.date === cell.iso);
             const isSelected = cell.iso === selected;
             const isToday = cell.iso === today;
             return (
@@ -134,6 +143,9 @@ export function CalendarBoard({
                   ) : null}
                   {hasSpan ? (
                     <span className={`size-1 rounded-full ${isSelected ? "bg-violet-200" : "bg-violet-500"}`} />
+                  ) : null}
+                  {hasDiary ? (
+                    <span className={`size-1 rounded-full ${isSelected ? "bg-emerald-200" : "bg-emerald-500"}`} />
                   ) : null}
                 </span>
               </button>
@@ -205,6 +217,18 @@ export function CalendarBoard({
               ))}
           </ul>
         ) : null}
+        {dayDiaries.length > 0 ? (
+          <ul className="space-y-1 text-sm">
+            {dayDiaries.map((item) => (
+              <li key={item.id}>
+                <Link href="/diary">
+                  日记 · {moodLabel(item.mood)}
+                  {item.body ? ` · ${item.body.replace(/\s+/g, " ").slice(0, 42)}` : ""}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : null}
         {dayTodos.length === 0 ? (
           <p className="text-sm text-zinc-500">这一天没有待办。</p>
         ) : (
@@ -214,6 +238,7 @@ export function CalendarBoard({
             onSave={onSave}
             onDelete={onDelete}
             onUrgency={onUrgency}
+            onRepeat={onRepeat}
             onSchedule={onSchedule}
           />
         )}

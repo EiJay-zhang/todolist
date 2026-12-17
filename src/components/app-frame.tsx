@@ -41,7 +41,7 @@ export function AppFrame({
 }: {
   email: string;
   title: string;
-  active: (typeof links)[number]["id"] | "account" | "theme";
+  active: (typeof links)[number]["id"] | "account" | "theme" | "search";
   children: React.ReactNode;
 }) {
   return (
@@ -56,6 +56,9 @@ export function AppFrame({
             <p className="text-sm text-zinc-600 dark:text-zinc-400">{email}</p>
           </div>
           <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
+            <Link href="/search" aria-current={active === "search" ? "page" : undefined} className={headerLinkClass(active === "search")}>
+              搜索
+            </Link>
             <Link href="/theme" aria-current={active === "theme" ? "page" : undefined} className={headerLinkClass(active === "theme")}>
               主题
             </Link>

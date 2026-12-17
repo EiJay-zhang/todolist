@@ -6,6 +6,15 @@ export const urgencies = [
 
 export type Urgency = (typeof urgencies)[number]["id"];
 
+export const repeats = [
+  { id: "none", label: "不重复" },
+  { id: "daily", label: "每天" },
+  { id: "weekly", label: "每周" },
+  { id: "monthly", label: "每月" },
+] as const;
+
+export type Repeat = (typeof repeats)[number]["id"];
+
 export const urgencyTone: Record<Urgency, { badge: string; row: string; edge: string; dot: string }> = {
   normal: {
     badge: "border-zinc-300 bg-zinc-100 text-zinc-600 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300",
@@ -63,4 +72,5 @@ export type TodoItem = {
   dueDate: string | null;
   dueTime: string | null;
   urgency: Urgency;
+  repeat: Repeat;
 };

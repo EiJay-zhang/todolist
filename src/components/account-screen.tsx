@@ -11,6 +11,59 @@ type SessionResponse = { email: string | null };
 const fieldClass =
   "w-full rounded-xl border border-zinc-200 bg-white/90 px-3 py-2 text-sm shadow-sm outline-none transition focus:border-zinc-400 focus:ring-4 focus:ring-zinc-200/80 dark:border-zinc-800 dark:bg-zinc-950 dark:focus:ring-zinc-800";
 
+function ExportSection() {
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+
+  async function onExport() {
+    setPending(true);
+    setError(null);
+    try {
+      const response = await fetch("/api/export", { credentials: "same-origin", cache: "no-store" });
+      if (!response.ok) {
+        const payload: unknown = await response.json().catch(() => null);
+        const message =
+          payload && typeof payload === "object" && "error" in payload && typeof payload.error === "string"
+            ? payload.error
+            : "导出失败";
+        setError(message);
+        return;
+      }
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "记事.json";
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      setError("导出失败");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <section className="mt-10 space-y-4 border-t border-zinc-200/80 pt-8 dark:border-zinc-800">
+      <div className="space-y-1">
+        <h2 className="text-sm font-medium">导出</h2>
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          下载这个账号的待办、备忘录、日记、攻略、日子和账单。文件是 JSON，不含密码。
+        </p>
+      </div>
+      <button
+        type="button"
+        disabled={pending}
+        onClick={() => void onExport()}
+        className="rounded-xl bg-zinc-950 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-zinc-800 disabled:opacity-60 dark:bg-zinc-50 dark:text-zinc-950 dark:hover:bg-white"
+      >
+        {pending ? "请稍候…" : "导出我的数据"}
+      </button>
+      {error ? <p className="text-sm text-rose-700 dark:text-rose-400">{error}</p> : null}
+    </section>
+  );
+}
+
 function SaveButton({ pending, label }: { pending: boolean; label: string }) {
   return (
     <button
@@ -176,6 +229,7 @@ export function AccountScreen() {
           <SaveButton pending={passwordPending} label="保存密码" />
         </form>
       </section>
+      <ExportSection />
     </AppFrame>
   );
 }

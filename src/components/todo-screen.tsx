@@ -3,10 +3,11 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { AppFrame } from "@/components/app-frame";
+import { TodayStrip } from "@/components/today-strip";
 import { TodoGroups } from "@/components/todo-group";
 import { useQuery } from "@/components/use-query";
 import { api, errorMessage } from "@/lib/client-api";
-import { urgencies, type TodoItem, type Urgency } from "@/lib/todos";
+import { repeats, urgencies, type Repeat, type TodoItem, type Urgency } from "@/lib/todos";
 
 type SessionResponse = { email: string | null; hasAccount: boolean };
 type TodoResponse = { todos: TodoItem[] };
@@ -20,6 +21,7 @@ export function TodoScreen() {
   const todos = useQuery<TodoResponse>("/api/todos");
   const [actionError, setActionError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [urgencyFilter, setUrgencyFilter] = useState<Urgency | "all">("all");
 
   useEffect(() => {
     if (session.data && !session.data.email) {
@@ -54,6 +56,7 @@ export function TodoScreen() {
           dueDate: dueDate || null,
           dueTime: dueTime || null,
           urgency: payload.get("urgency"),
+          repeat: payload.get("repeat"),
         }),
       }),
     );
@@ -74,8 +77,12 @@ export function TodoScreen() {
     return <p className="text-sm text-zinc-500">加载中…</p>;
   }
 
+  const visible =
+    urgencyFilter === "all" ? todos.data.todos : todos.data.todos.filter((todo) => todo.urgency === urgencyFilter);
+
   return (
     <AppFrame email={session.data.email} title="待办" active="todos">
+      <TodayStrip />
       <form onSubmit={(event) => void onSubmit(event)} className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
         <label htmlFor="title" className="sr-only">
           新待办
@@ -111,6 +118,22 @@ export function TodoScreen() {
             </option>
           ))}
         </select>
+        <label htmlFor="repeat" className="sr-only">
+          重复
+        </label>
+        <select
+          id="repeat"
+          name="repeat"
+          defaultValue="none"
+          aria-label="重复"
+          className="rounded-xl border border-zinc-200 bg-white/90 px-3 py-2 text-sm shadow-sm outline-none transition focus:border-zinc-400 focus:ring-4 focus:ring-zinc-200/80 dark:border-zinc-800 dark:bg-zinc-950 dark:focus:ring-zinc-800"
+        >
+          {repeats.map((item) => (
+            <option key={item.id} value={item.id}>
+              {item.label}
+            </option>
+          ))}
+        </select>
         <button
           type="submit"
           disabled={pending}
@@ -123,9 +146,32 @@ export function TodoScreen() {
       {actionError ? (
         <p className="mt-3 text-sm text-rose-700 dark:text-rose-400">{actionError}</p>
       ) : null}
+      <div className="mt-8 flex flex-wrap gap-1" role="group" aria-label="紧急程度">
+        {([{ id: "all", label: "全部" }, ...urgencies] as const).map((item) => {
+          const current = urgencyFilter === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              aria-pressed={current}
+              onClick={() => setUrgencyFilter(item.id)}
+              className={`rounded-full px-3 py-1 text-sm transition ${
+                current
+                  ? "bg-zinc-950 font-medium text-white dark:bg-zinc-50 dark:text-zinc-950"
+                  : "bg-zinc-100 text-zinc-600 hover:text-zinc-950 dark:bg-zinc-950/60 dark:text-zinc-400 dark:hover:text-zinc-50"
+              }`}
+            >
+              {item.label}
+            </button>
+          );
+        })}
+      </div>
       <div className="mt-8">
+        {visible.length === 0 && todos.data.todos.length > 0 ? (
+          <p className="text-sm text-zinc-500">这一类没有待办。</p>
+        ) : (
         <TodoGroups
-          todos={todos.data.todos}
+          todos={visible}
           showDate
           onToggle={(todo) =>
             change(() =>
@@ -152,6 +198,15 @@ export function TodoScreen() {
               }),
             )
           }
+          onRepeat={(todo, repeat: Repeat) =>
+            change(() =>
+              api(`/api/todos/${todo.id}`, {
+                method: "PATCH",
+                body: JSON.stringify({ repeat }),
+              }),
+            )
+          }
+          onClearCompleted={() => change(() => api("/api/todos/completed", { method: "DELETE" }))}
           onSchedule={(todo, schedule) =>
             change(() =>
               api(`/api/todos/${todo.id}`, {
@@ -161,6 +216,7 @@ export function TodoScreen() {
             )
           }
         />
+        )}
       </div>
     </AppFrame>
   );
@@ -177,7 +233,11 @@ function DueReminder() {
     return null;
   }
   if (permission === "granted") {
-    return <p className="mb-4 text-sm text-zinc-500">到点会在这台浏览器提醒一次。</p>;
+    return (
+      <p className="mb-4 text-sm text-zinc-500">
+        到点前 15 分钟会在这台浏览器提醒。重新打开页面时，24 小时内漏掉的也会补上。
+      </p>
+    );
   }
   if (permission === "denied") {
     return <p className="mb-4 text-sm text-zinc-500">浏览器没有允许提醒。过了时间的待办仍会列在「该做了」。</p>;

@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { errorMessage } from "@/lib/client-api";
-import { urgencies, urgencyTone, type Urgency } from "@/lib/todos";
+import { repeats, urgencies, urgencyTone, type Repeat, type Urgency } from "@/lib/todos";
 
 export function UrgencySelect({
   value,
@@ -19,6 +19,29 @@ export function UrgencySelect({
       className={`shrink-0 rounded-full border px-2 py-1 text-xs font-medium shadow-sm outline-none ${urgencyTone[value].badge}`}
     >
       {urgencies.map((item) => (
+        <option key={item.id} value={item.id}>
+          {item.label}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+export function RepeatSelect({
+  value,
+  onChange,
+}: {
+  value: Repeat;
+  onChange: (repeat: Repeat) => void;
+}) {
+  return (
+    <select
+      aria-label="重复"
+      value={value}
+      onChange={(event) => onChange(event.target.value as Repeat)}
+      className="shrink-0 rounded-full border border-zinc-300 bg-white px-2 py-1 text-xs text-zinc-600 shadow-sm outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-300"
+    >
+      {repeats.map((item) => (
         <option key={item.id} value={item.id}>
           {item.label}
         </option>

@@ -3,7 +3,7 @@ from datetime import datetime
 from datetime import time as TimeValue
 from typing import Optional
 
-from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, String, Text, Time
+from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, String, Text, Time, UniqueConstraint
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -32,6 +32,7 @@ class Todo(Base):
     dueDate: Mapped[Optional[DateValue]] = mapped_column(Date, nullable=True)
     dueTime: Mapped[Optional[TimeValue]] = mapped_column(Time, nullable=True)
     urgency: Mapped[str] = mapped_column(String, nullable=False, default="normal")
+    repeat: Mapped[str] = mapped_column(String, nullable=False, default="none")
     createdAt: Mapped[datetime] = mapped_column(DateTime, nullable=False)
     updatedAt: Mapped[datetime] = mapped_column(DateTime, nullable=False)
     userId: Mapped[str] = mapped_column(ForeignKey("User.id", ondelete="CASCADE"), nullable=False)
@@ -91,6 +92,18 @@ class LedgerEntry(Base):
     day: Mapped[DateValue] = mapped_column("date", Date, nullable=False)
     category: Mapped[str] = mapped_column(String, nullable=False)
     note: Mapped[str] = mapped_column(Text, nullable=False)
+    createdAt: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    updatedAt: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    userId: Mapped[str] = mapped_column(ForeignKey("User.id", ondelete="CASCADE"), nullable=False)
+
+
+class LedgerBudget(Base):
+    __tablename__ = "LedgerBudget"
+    __table_args__ = (UniqueConstraint("userId", "category"),)
+
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    category: Mapped[str] = mapped_column(String, nullable=False)
+    amount: Mapped[int] = mapped_column(Integer, nullable=False)
     createdAt: Mapped[datetime] = mapped_column(DateTime, nullable=False)
     updatedAt: Mapped[datetime] = mapped_column(DateTime, nullable=False)
     userId: Mapped[str] = mapped_column(ForeignKey("User.id", ondelete="CASCADE"), nullable=False)

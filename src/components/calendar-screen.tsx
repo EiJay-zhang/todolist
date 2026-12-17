@@ -8,14 +8,16 @@ import { useQuery } from "@/components/use-query";
 import { api, errorMessage } from "@/lib/client-api";
 import type { AnniversaryItem } from "@/lib/anniversaries";
 import type { CountdownItem } from "@/lib/countdowns";
+import type { DiaryItem } from "@/lib/diaries";
 import type { SpanItem } from "@/lib/spans";
-import type { TodoItem, Urgency } from "@/lib/todos";
+import type { Repeat, TodoItem, Urgency } from "@/lib/todos";
 
 type SessionResponse = { email: string | null };
 type TodoResponse = { todos: TodoItem[] };
 type AnniversaryResponse = { today: string; anniversaries: AnniversaryItem[] };
 type CountdownResponse = { countdowns: CountdownItem[] };
 type SpanResponse = { spans: SpanItem[] };
+type DiaryResponse = { diaries: DiaryItem[] };
 
 export function CalendarScreen() {
   const router = useRouter();
@@ -24,6 +26,7 @@ export function CalendarScreen() {
   const anniversaries = useQuery<AnniversaryResponse>("/api/anniversaries");
   const countdowns = useQuery<CountdownResponse>("/api/countdowns");
   const spans = useQuery<SpanResponse>("/api/spans");
+  const diaries = useQuery<DiaryResponse>("/api/diaries");
   const [actionError, setActionError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -50,11 +53,12 @@ export function CalendarScreen() {
     (anniversaries.error && !anniversaries.data && anniversaries.error) ||
     (countdowns.error && !countdowns.data && countdowns.error) ||
     (spans.error && !spans.data && spans.error) ||
+    (diaries.error && !diaries.data && diaries.error) ||
     null;
   if (loadError) {
     return <p className="text-sm text-rose-700 dark:text-rose-400">{loadError}</p>;
   }
-  if (!session.data?.email || !todos.data || !anniversaries.data || !countdowns.data || !spans.data) {
+  if (!session.data?.email || !todos.data || !anniversaries.data || !countdowns.data || !spans.data || !diaries.data) {
     return <p className="text-sm text-zinc-500">加载中…</p>;
   }
 
@@ -68,6 +72,7 @@ export function CalendarScreen() {
         anniversaries={anniversaries.data.anniversaries}
         countdowns={countdowns.data.countdowns}
         spans={spans.data.spans}
+        diaries={diaries.data.diaries}
         today={anniversaries.data.today}
         onCreate={(title, dueDate, dueTime) =>
           change(() =>
@@ -99,6 +104,14 @@ export function CalendarScreen() {
             api(`/api/todos/${todo.id}`, {
               method: "PATCH",
               body: JSON.stringify({ urgency }),
+            }),
+          )
+        }
+        onRepeat={(todo, repeat: Repeat) =>
+          change(() =>
+            api(`/api/todos/${todo.id}`, {
+              method: "PATCH",
+              body: JSON.stringify({ repeat }),
             }),
           )
         }
