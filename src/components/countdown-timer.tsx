@@ -109,39 +109,9 @@ export function CountdownTimer() {
     if (state.status !== "running" || state.runningSince === null) {
       return;
     }
-
-    const runningSince = state.runningSince;
-    const remainingMs = state.remainingMs;
-    let finished = false;
-    const finish = (current: number) => {
-      if (finished) {
-        return;
-      }
-      if (remainingMs - (current - runningSince) > 0) {
-        setNow(current);
-        return;
-      }
-      finished = true;
-      beep();
-      setState({
-        ...state,
-        status: "done",
-        remainingMs: 0,
-        runningSince: null,
-      });
-    };
-
-    let interval = 0;
-    const timeout = window.setTimeout(() => {
-      finish(Date.now());
-      interval = window.setInterval(() => finish(Date.now()), 200);
-    }, 0);
-
-    return () => {
-      window.clearTimeout(timeout);
-      window.clearInterval(interval);
-    };
-  }, [setState, state]);
+    const id = window.setInterval(() => setNow(Date.now()), 200);
+    return () => window.clearInterval(id);
+  }, [state.runningSince, state.status]);
 
   function updatePart(key: "hours" | "minutes" | "seconds", raw: string, max: number) {
     setState({ ...state, [key]: clamp(Number(raw), max) });
@@ -265,6 +235,33 @@ function TimeField({
       />
     </label>
   );
+}
+
+export function TimerRunner() {
+  const [state, setState] = useSyncedJson(COUNTDOWN_STORAGE_KEY, "countdown", initialState, parseState);
+
+  useEffect(() => {
+    if (state.status !== "running" || state.runningSince === null) {
+      return;
+    }
+    const runningSince = state.runningSince;
+    const remainingMs = state.remainingMs;
+    const id = window.setInterval(() => {
+      if (remainingMs - (Date.now() - runningSince) > 0) {
+        return;
+      }
+      beep();
+      setState({
+        ...state,
+        status: "done",
+        remainingMs: 0,
+        runningSince: null,
+      });
+    }, 200);
+    return () => window.clearInterval(id);
+  }, [setState, state]);
+
+  return null;
 }
 
 const primaryButton =

@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { SpanRow } from "@/components/span-row";
+import { ScrollToHash } from "@/components/scroll-to-hash";
 import { useQuery } from "@/components/use-query";
 import { api, errorMessage } from "@/lib/client-api";
 import type { SpanItem } from "@/lib/spans";
@@ -58,6 +59,7 @@ export function SpanPanel() {
 
   return (
     <div>
+      <ScrollToHash ready />
       <p className="mb-4 text-sm text-zinc-500">从开始到结束画一条线，看这段时间过了多少、还剩多少。</p>
       <form onSubmit={(event) => void onSubmit(event)} className="flex flex-col gap-2">
         <label htmlFor="span-title" className="sr-only">
@@ -109,6 +111,7 @@ export function SpanPanel() {
           {spans.data.spans.map((item) => (
             <SpanRow
               key={item.id}
+              itemId={item.id}
               title={item.title}
               startDate={item.startDate}
               endDate={item.endDate}

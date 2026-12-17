@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { TimerRunner } from "@/components/countdown-timer";
 import { DueNotifier } from "@/components/due-notifier";
 import { PrefsBoot } from "@/components/prefs-boot";
 import { ThemeBoot } from "@/components/theme-boot";
@@ -30,6 +31,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <ThemeBoot />
         <PrefsBoot />
         <DueNotifier />
+        <TimerRunner />
         {children}
       </body>
     </html>

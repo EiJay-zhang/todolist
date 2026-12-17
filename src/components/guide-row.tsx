@@ -75,6 +75,7 @@ function KindToggle({
 }
 
 export function GuideRow({
+  itemId,
   kind,
   title,
   place,
@@ -86,6 +87,7 @@ export function GuideRow({
   onSave,
   onDelete,
 }: {
+  itemId: string;
   kind: GuideKind;
   title: string;
   place: string;
@@ -136,7 +138,7 @@ export function GuideRow({
     const endLabel = draftKind === "plan" ? "返回" : "结束";
 
     return (
-      <li className="border-b border-zinc-200 py-4 last:border-b-0 dark:border-zinc-800">
+      <li id={`item-${itemId}`} className="border-b border-zinc-200 py-4 last:border-b-0 dark:border-zinc-800">
         <form onSubmit={(event) => void onSubmit(event)} className="flex flex-col gap-2">
           <KindToggle value={draftKind} onChange={setDraftKind} />
           <input
@@ -198,7 +200,7 @@ export function GuideRow({
   }
 
   return (
-    <li className="border-b border-zinc-200 py-4 last:border-b-0 dark:border-zinc-800">
+    <li id={`item-${itemId}`} className="border-b border-zinc-200 py-4 last:border-b-0 dark:border-zinc-800">
       <div className="flex items-start gap-3">
         <div
           role="button"

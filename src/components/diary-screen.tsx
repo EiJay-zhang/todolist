@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { AppFrame } from "@/components/app-frame";
 import { DiaryRow, MoodPicker } from "@/components/diary-row";
+import { ScrollToHash } from "@/components/scroll-to-hash";
 import { useQuery } from "@/components/use-query";
 import { api, errorMessage } from "@/lib/client-api";
 import { formatLocalDate } from "@/lib/dates";
@@ -19,19 +20,37 @@ const fieldClass =
 const dateClass =
   "rounded-xl border border-zinc-200 bg-white/90 px-3 py-2 text-sm text-zinc-950 shadow-sm outline-none transition focus:border-zinc-400 focus:ring-4 focus:ring-zinc-200/80 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-50 dark:focus:ring-zinc-800";
 
+function readDate(value: string | null) {
+  return value && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : formatLocalDate(new Date());
+}
+
+function readMonth(month: string | null, date: string | null) {
+  if (month && /^\d{4}-\d{2}$/.test(month)) {
+    return month;
+  }
+  if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    return date.slice(0, 7);
+  }
+  return formatLocalDate(new Date()).slice(0, 7);
+}
+
+function shiftMonthValue(month: string, delta: number) {
+  const [year, monthNumber] = month.split("-").map(Number);
+  const next = new Date(year, monthNumber - 1 + delta, 1);
+  return `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, "0")}`;
+}
+
 export function DiaryScreen() {
   const router = useRouter();
+  const params = useSearchParams();
+  const month = readMonth(params.get("month"), params.get("date"));
   const session = useQuery<SessionResponse>("/api/auth/session");
   const diaries = useQuery<DiaryResponse>("/api/diaries");
   const [draftMood, setDraftMood] = useState<MoodId | "">("");
-  const [draftDate, setDraftDate] = useState("");
+  const [draftDate, setDraftDate] = useState(() => readDate(params.get("date")));
   const [draftBody, setDraftBody] = useState("");
   const [actionError, setActionError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-
-  useEffect(() => {
-    setDraftDate(formatLocalDate(new Date()));
-  }, []);
 
   useEffect(() => {
     if (session.data && !session.data.email) {
@@ -87,8 +106,12 @@ export function DiaryScreen() {
     return <p className="text-sm text-zinc-500">加载中…</p>;
   }
 
+  const visible = diaries.data.diaries.filter((item) => item.date.startsWith(month));
+  const [yearLabel, monthLabel] = month.split("-");
+
   return (
     <AppFrame email={session.data.email} title="日记" active="diary">
+      <ScrollToHash ready />
       <p className="mb-4 text-sm text-zinc-500">写下一篇日记，并选上当时的心情。同一天可以写多篇。</p>
       <form onSubmit={(event) => void onSubmit(event)} className="flex flex-col gap-3">
         <MoodPicker value={draftMood} onChange={setDraftMood} />
@@ -124,13 +147,35 @@ export function DiaryScreen() {
         </div>
       </form>
       {actionError ? <p className="mt-3 text-sm text-rose-700 dark:text-rose-400">{actionError}</p> : null}
-      {diaries.data.diaries.length === 0 ? (
-        <p className="mt-8 text-sm text-zinc-500">还没有日记。</p>
+      <div className="mt-8 flex items-center justify-between">
+        <h2 className="text-sm font-medium">
+          {yearLabel}年{Number(monthLabel)}月
+        </h2>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={() => router.replace(`/diary?month=${shiftMonthValue(month, -1)}`, { scroll: false })}
+            className="rounded-full border border-zinc-200 bg-white/80 px-3 py-1 text-sm text-zinc-700 shadow-sm transition hover:bg-white dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300"
+          >
+            上个月
+          </button>
+          <button
+            type="button"
+            onClick={() => router.replace(`/diary?month=${shiftMonthValue(month, 1)}`, { scroll: false })}
+            className="rounded-full border border-zinc-200 bg-white/80 px-3 py-1 text-sm text-zinc-700 shadow-sm transition hover:bg-white dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300"
+          >
+            下个月
+          </button>
+        </div>
+      </div>
+      {visible.length === 0 ? (
+        <p className="mt-4 text-sm text-zinc-500">{diaries.data.diaries.length === 0 ? "还没有日记。" : "这个月还没写。"}</p>
       ) : (
-        <ul className="mt-8 overflow-hidden rounded-2xl border border-zinc-200 bg-white/60 px-4 dark:border-zinc-800 dark:bg-zinc-950/40">
-          {diaries.data.diaries.map((item) => (
+        <ul className="mt-4 overflow-hidden rounded-2xl border border-zinc-200 bg-white/60 px-4 dark:border-zinc-800 dark:bg-zinc-950/40">
+          {visible.map((item) => (
             <DiaryRow
               key={item.id}
+              itemId={item.id}
               mood={item.mood}
               date={item.date}
               body={item.body}

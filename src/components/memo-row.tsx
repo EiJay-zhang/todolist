@@ -16,12 +16,14 @@ function formatUpdated(iso: string) {
 }
 
 export function MemoRow({
+  itemId,
   title,
   body,
   updatedAt,
   onSave,
   onDelete,
 }: {
+  itemId: string;
   title: string;
   body: string;
   updatedAt: string;
@@ -55,7 +57,7 @@ export function MemoRow({
     }
 
     return (
-      <li className="border-b border-zinc-200 py-4 last:border-b-0 dark:border-zinc-800">
+      <li id={`item-${itemId}`} className="border-b border-zinc-200 py-4 last:border-b-0 dark:border-zinc-800">
         <form onSubmit={(event) => void onSubmit(event)} className="flex flex-col gap-2">
           <input
             name="title"
@@ -88,7 +90,7 @@ export function MemoRow({
   }
 
   return (
-    <li className="border-b border-zinc-200 py-4 last:border-b-0 dark:border-zinc-800">
+    <li id={`item-${itemId}`} className="border-b border-zinc-200 py-4 last:border-b-0 dark:border-zinc-800">
       <div className="flex items-start gap-3">
         <button type="button" onClick={() => setEditing(true)} className="min-w-0 flex-1 text-left">
           <span className="block truncate text-sm">{title}</span>

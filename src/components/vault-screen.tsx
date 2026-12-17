@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { AppFrame } from "@/components/app-frame";
+import { ScrollToHash } from "@/components/scroll-to-hash";
 import { VaultRow } from "@/components/vault-row";
 import { useQuery } from "@/components/use-query";
 import { api, errorMessage } from "@/lib/client-api";
@@ -84,6 +85,7 @@ export function VaultScreen() {
 
   return (
     <AppFrame email={session.data.email} title="账号密码" active="vault">
+      <ScrollToHash ready />
       <p className="mb-4 text-sm text-zinc-500">记下各个网站和应用的账号密码。只有这个账号能看到，默认不显示明文。</p>
       <form onSubmit={(event) => void onSubmit(event)} className="flex flex-col gap-2" autoComplete="off">
         <input name="name" required maxLength={80} placeholder="名称，比如网站或应用" className={fieldClass} />
@@ -130,6 +132,7 @@ export function VaultScreen() {
               {visible.map((item) => (
                 <VaultRow
                   key={item.id}
+                  itemId={item.id}
                   name={item.name}
                   account={item.account}
                   password={item.password}

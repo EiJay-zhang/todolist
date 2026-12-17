@@ -7,6 +7,7 @@ const fieldClass =
   "w-full rounded-xl border border-zinc-200 bg-white/90 px-3 py-2 text-sm shadow-sm outline-none transition focus:border-zinc-400 focus:ring-4 focus:ring-zinc-200/80 dark:border-zinc-800 dark:bg-zinc-950 dark:focus:ring-zinc-800";
 
 export function VaultRow({
+  itemId,
   name,
   account,
   password,
@@ -17,6 +18,7 @@ export function VaultRow({
   onSave,
   onDelete,
 }: {
+  itemId: string;
   name: string;
   account: string;
   password: string;
@@ -46,6 +48,7 @@ export function VaultRow({
   if (editing) {
     return (
       <VaultEdit
+        itemId={itemId}
         name={name}
         account={account}
         note={note}
@@ -56,7 +59,7 @@ export function VaultRow({
   }
 
   return (
-    <li className="border-b border-zinc-200 py-4 last:border-b-0 dark:border-zinc-800">
+    <li id={`item-${itemId}`} className="border-b border-zinc-200 py-4 last:border-b-0 dark:border-zinc-800">
       <div className="flex items-start gap-3">
         <button
           type="button"
@@ -106,12 +109,14 @@ export function VaultRow({
 }
 
 function VaultEdit({
+  itemId,
   name,
   account,
   note,
   onClose,
   onSave,
 }: {
+  itemId: string;
   name: string;
   account: string;
   note: string;
@@ -144,7 +149,7 @@ function VaultEdit({
   }
 
   return (
-    <li className="border-b border-zinc-200 py-4 last:border-b-0 dark:border-zinc-800">
+    <li id={`item-${itemId}`} className="border-b border-zinc-200 py-4 last:border-b-0 dark:border-zinc-800">
       <form onSubmit={(event) => void onSubmit(event)} className="flex flex-col gap-2" autoComplete="off">
         <input name="name" required maxLength={80} defaultValue={name} aria-label="名称" className={fieldClass} />
         <input name="account" required maxLength={200} defaultValue={account} aria-label="账号" className={fieldClass} />

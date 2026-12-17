@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { CountdownRow } from "@/components/countdown-row";
+import { ScrollToHash } from "@/components/scroll-to-hash";
 import { useQuery } from "@/components/use-query";
 import { api, errorMessage } from "@/lib/client-api";
 import type { CountdownItem } from "@/lib/countdowns";
@@ -57,6 +58,7 @@ export function CountdownPanel() {
 
   return (
     <div>
+      <ScrollToHash ready />
       <p className="mb-4 text-sm text-zinc-500">只倒数到你选的那一天，过了就不再循环。</p>
       <form onSubmit={(event) => void onSubmit(event)} className="flex flex-col gap-2 sm:flex-row">
         <label htmlFor="countdown-title" className="sr-only">
@@ -98,6 +100,7 @@ export function CountdownPanel() {
           {countdowns.data.countdowns.map((item) => (
             <CountdownRow
               key={item.id}
+              itemId={item.id}
               title={item.title}
               date={item.date}
               daysUntil={item.daysUntil}

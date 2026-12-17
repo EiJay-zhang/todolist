@@ -6,6 +6,7 @@ import { AppFrame } from "@/components/app-frame";
 import { CalendarScreen } from "@/components/calendar-screen";
 import { SectionNav } from "@/components/section-nav";
 import { TimerScreen } from "@/components/timer-screen";
+import { ScrollToHash } from "@/components/scroll-to-hash";
 import { TodayStrip } from "@/components/today-strip";
 import { TodoGroups } from "@/components/todo-group";
 import { useQuery } from "@/components/use-query";
@@ -122,6 +123,7 @@ function TodoList() {
 
   return (
     <>
+      <ScrollToHash ready />
       <TodayStrip />
       <form onSubmit={(event) => void onSubmit(event)} className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
         <label htmlFor="title" className="sr-only">

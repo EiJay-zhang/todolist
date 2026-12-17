@@ -1,4 +1,5 @@
 import os
+import secrets
 from typing import Optional
 
 from fastapi import Request, Response
@@ -12,6 +13,8 @@ from app.passwords import hash_password, verify_password
 from app.session import SESSION_COOKIE, MAX_AGE_SECONDS, decrypt_session, encrypt_session
 from app.todos import new_id, utcnow
 from app.validators import normalize_email, read_password, validate_credentials
+
+_RECOVERY_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
 
 
 def set_session_cookie(response: Response, user_id: str) -> None:
@@ -67,17 +70,30 @@ def session_payload(db: Session, user: Optional[User]) -> dict:
     return {"email": None, "hasAccount": has_account > 0}
 
 
-def setup_account(db: Session, email: str, password: str, confirm: str) -> User:
+def new_recovery_code() -> str:
+    raw = "".join(secrets.choice(_RECOVERY_ALPHABET) for _ in range(16))
+    return "-".join(raw[index : index + 4] for index in range(0, 16, 4))
+
+
+def normalize_recovery_code(value: object) -> str:
+    if not isinstance(value, str):
+        return ""
+    return "".join(char for char in value.upper() if char.isalnum())
+
+
+def setup_account(db: Session, email: str, password: str, confirm: str) -> tuple[User, str]:
     invalid = validate_credentials(email, password)
     if invalid:
         raise ApiError(invalid, 400)
     if password != confirm:
         raise ApiError("两次密码不一致", 400)
     now = utcnow()
+    code = new_recovery_code()
     user = User(
         id=new_id(),
         email=email,
         passwordHash=hash_password(password),
+        recoveryHash=hash_password(normalize_recovery_code(code)),
         createdAt=now,
         updatedAt=now,
     )
@@ -87,7 +103,7 @@ def setup_account(db: Session, email: str, password: str, confirm: str) -> User:
     except IntegrityError:
         db.rollback()
         raise ApiError("这个邮箱已经有账号了", 409) from None
-    return user
+    return user, code
 
 
 def login_account(db: Session, email: str, password: str) -> User:
@@ -131,3 +147,36 @@ def change_password(db: Session, user: User, current: str, password: str, confir
     user.passwordHash = hash_password(password)
     user.updatedAt = utcnow()
     db.commit()
+
+
+def replace_recovery_code(db: Session, user: User, password: str) -> str:
+    if not verify_password(password, user.passwordHash):
+        raise ApiError("密码不正确", 401)
+    code = new_recovery_code()
+    user.recoveryHash = hash_password(normalize_recovery_code(code))
+    user.updatedAt = utcnow()
+    db.commit()
+    return code
+
+
+def recover_account(db: Session, email: str, code: str, password: str, confirm: str) -> tuple[User, str]:
+    invalid = validate_credentials(email, password)
+    if invalid:
+        raise ApiError(invalid, 400)
+    if password != confirm:
+        raise ApiError("两次密码不一致", 400)
+    user = db.scalar(select(User).where(User.email == email))
+    normalized = normalize_recovery_code(code)
+    if (
+        user is None
+        or not user.recoveryHash
+        or not normalized
+        or not verify_password(normalized, user.recoveryHash)
+    ):
+        raise ApiError("邮箱或恢复码不正确", 401)
+    next_code = new_recovery_code()
+    user.passwordHash = hash_password(password)
+    user.recoveryHash = hash_password(normalize_recovery_code(next_code))
+    user.updatedAt = utcnow()
+    db.commit()
+    return user, next_code

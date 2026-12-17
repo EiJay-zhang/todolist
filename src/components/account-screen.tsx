@@ -14,6 +14,8 @@ const fieldClass =
 function ExportSection() {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const [imported, setImported] = useState<string | null>(null);
 
   async function onExport() {
     setPending(true);
@@ -43,23 +45,110 @@ function ExportSection() {
     }
   }
 
+  async function onImport(file: File) {
+    setImporting(true);
+    setError(null);
+    setImported(null);
+    try {
+      const payload: unknown = JSON.parse(await file.text());
+      const result = await api<{ imported: number; skipped: number }>("/api/import", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+      setImported(`导入了 ${result.imported} 条，跳过 ${result.skipped} 条。`);
+    } catch (caught) {
+      setError(caught instanceof SyntaxError ? "文件不是 JSON" : errorMessage(caught));
+    } finally {
+      setImporting(false);
+    }
+  }
+
   return (
     <section className="mt-10 space-y-4 border-t border-zinc-200/80 pt-8 dark:border-zinc-800">
       <div className="space-y-1">
-        <h2 className="text-sm font-medium">导出</h2>
+        <h2 className="text-sm font-medium">备份</h2>
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          下载这个账号的待办、备忘录、日记、攻略、日子、账单和账号密码。文件是 JSON。登录密码不会写进去，记下的账号密码会写进去。
+          下载这个账号的待办、备忘录、日记、攻略、日子、账单和账号密码。文件是 JSON。登录密码不会写进去，记下的账号密码会写进去。导回来时，会补上文件里还没有的记录，已经有的会跳过。
         </p>
       </div>
-      <button
-        type="button"
-        disabled={pending}
-        onClick={() => void onExport()}
-        className="rounded-xl bg-zinc-950 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-zinc-800 disabled:opacity-60 dark:bg-zinc-50 dark:text-zinc-950 dark:hover:bg-white"
-      >
-        {pending ? "请稍候…" : "导出我的数据"}
-      </button>
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          disabled={pending}
+          onClick={() => void onExport()}
+          className="rounded-xl bg-zinc-950 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-zinc-800 disabled:opacity-60 dark:bg-zinc-50 dark:text-zinc-950 dark:hover:bg-white"
+        >
+          {pending ? "请稍候…" : "导出我的数据"}
+        </button>
+        <label className="cursor-pointer rounded-xl border border-zinc-200 bg-white/80 px-4 py-2 text-sm text-zinc-700 shadow-sm transition hover:bg-white dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300">
+          {importing ? "请稍候…" : "导入 JSON"}
+          <input
+            type="file"
+            accept="application/json,.json"
+            disabled={importing}
+            className="sr-only"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              event.target.value = "";
+              if (file) {
+                void onImport(file);
+              }
+            }}
+          />
+        </label>
+      </div>
+      {imported ? <p className="text-sm text-zinc-500">{imported}</p> : null}
       {error ? <p className="text-sm text-rose-700 dark:text-rose-400">{error}</p> : null}
+    </section>
+  );
+}
+
+function RecoverySection() {
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+  const [code, setCode] = useState<string | null>(null);
+
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    setPending(true);
+    setError(null);
+    setCode(null);
+    try {
+      const payload = await api<{ recoveryCode: string }>("/api/auth/recovery", {
+        method: "POST",
+        body: JSON.stringify({ password: new FormData(form).get("password") }),
+      });
+      setCode(payload.recoveryCode);
+      form.reset();
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <section className="mt-10 space-y-4 border-t border-zinc-200/80 pt-8 dark:border-zinc-800">
+      <div className="space-y-1">
+        <h2 className="text-sm font-medium">恢复码</h2>
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          自托管没有邮件，用恢复码重设密码。还没有恢复码时，先在这里生成。新的码只显示一次，旧的会失效。
+        </p>
+      </div>
+      <form onSubmit={(event) => void onSubmit(event)} className="space-y-3">
+        <label className="block space-y-2">
+          <span className="text-sm">当前密码</span>
+          <input name="password" type="password" required autoComplete="current-password" className={fieldClass} />
+        </label>
+        {error ? <p className="text-sm text-rose-700 dark:text-rose-400">{error}</p> : null}
+        {code ? (
+          <p className="rounded-xl border border-zinc-200 bg-white/80 px-3 py-3 font-mono text-sm tracking-wide dark:border-zinc-800 dark:bg-zinc-950">
+            {code}
+          </p>
+        ) : null}
+        <SaveButton pending={pending} label="生成恢复码" />
+      </form>
     </section>
   );
 }
@@ -229,6 +318,7 @@ export function AccountScreen() {
           <SaveButton pending={passwordPending} label="保存密码" />
         </form>
       </section>
+      <RecoverySection />
       <ExportSection />
     </AppFrame>
   );

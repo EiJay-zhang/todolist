@@ -6,6 +6,7 @@ const publicApi = new Set([
   "/api/auth/session",
   "/api/auth/login",
   "/api/auth/setup",
+  "/api/auth/recover",
   "/api/auth/logout",
 ]);
 

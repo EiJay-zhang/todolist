@@ -7,6 +7,7 @@ const fieldClass =
   "min-w-0 rounded-xl border border-zinc-200 bg-white/90 px-3 py-2 text-sm shadow-sm outline-none transition focus:border-zinc-400 focus:ring-4 focus:ring-zinc-200/80 dark:border-zinc-800 dark:bg-zinc-950 dark:focus:ring-zinc-800";
 
 export function SpanRow({
+  itemId,
   title,
   startDate,
   endDate,
@@ -16,6 +17,7 @@ export function SpanRow({
   onSave,
   onDelete,
 }: {
+  itemId: string;
   title: string;
   startDate: string;
   endDate: string;
@@ -52,7 +54,7 @@ export function SpanRow({
     }
 
     return (
-      <li className="border-b border-zinc-200 py-4 last:border-b-0 dark:border-zinc-800">
+      <li id={`item-${itemId}`} className="border-b border-zinc-200 py-4 last:border-b-0 dark:border-zinc-800">
         <form onSubmit={(event) => void onSubmit(event)} className="flex flex-col gap-2">
           <input
             name="title"
@@ -95,7 +97,7 @@ export function SpanRow({
   }
 
   return (
-    <li className="border-b border-zinc-200 py-4 last:border-b-0 dark:border-zinc-800">
+    <li id={`item-${itemId}`} className="border-b border-zinc-200 py-4 last:border-b-0 dark:border-zinc-800">
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <button type="button" onClick={() => setEditing(true)} className="truncate text-left text-sm">

@@ -33,28 +33,28 @@ export function TodayStrip() {
       <h2 className="text-sm font-medium text-zinc-500">今天</h2>
       {todayAnniversaries.map((item) => (
         <p key={item.id}>
-          <Link href="/days" className="hover:text-zinc-950 dark:hover:text-zinc-50">
+          <Link href={`/days#item-${item.id}`} className="hover:text-zinc-950 dark:hover:text-zinc-50">
             纪念日 · {item.title}
           </Link>
         </p>
       ))}
       {todayCountdowns.map((item) => (
         <p key={item.id}>
-          <Link href="/days?section=countdown" className="hover:text-zinc-950 dark:hover:text-zinc-50">
+          <Link href={`/days?section=countdown#item-${item.id}`} className="hover:text-zinc-950 dark:hover:text-zinc-50">
             倒计时 · {item.title}
           </Link>
         </p>
       ))}
       {todayDiaries.length === 0 ? (
         <p>
-          <Link href="/diary" className="text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-50">
+          <Link href={`/diary?date=${today}`} className="text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-50">
             今天还没写日记
           </Link>
         </p>
       ) : (
         todayDiaries.map((item) => (
           <p key={item.id}>
-            <Link href="/diary" className="hover:text-zinc-950 dark:hover:text-zinc-50">
+            <Link href={`/diary?date=${item.date}#item-${item.id}`} className="hover:text-zinc-950 dark:hover:text-zinc-50">
               日记 · {moodLabel(item.mood)}
               {item.body ? ` · ${item.body.replace(/\s+/g, " ").slice(0, 36)}` : ""}
             </Link>
@@ -62,7 +62,10 @@ export function TodayStrip() {
         ))
       )}
       <p>
-        <Link href="/ledger" className="text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-50">
+        <Link
+          href={todayEntries[0] ? `/ledger#item-${todayEntries[0].id}` : "/ledger"}
+          className="text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-50"
+        >
           今日收入 {formatYuan(income)} · 支出 {formatYuan(expense)}
         </Link>
       </p>

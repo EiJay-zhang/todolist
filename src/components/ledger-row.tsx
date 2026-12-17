@@ -86,6 +86,7 @@ export function CategoryPicker({
 }
 
 export function LedgerRow({
+  itemId,
   kind,
   amount,
   date,
@@ -98,6 +99,7 @@ export function LedgerRow({
   onSave,
   onDelete,
 }: {
+  itemId: string;
   kind: LedgerKind;
   amount: number;
   date: string;
@@ -115,6 +117,7 @@ export function LedgerRow({
   if (editing) {
     return (
       <LedgerEdit
+        itemId={itemId}
         kind={kind}
         amount={amount}
         date={date}
@@ -128,7 +131,7 @@ export function LedgerRow({
   }
 
   return (
-    <li className="border-b border-zinc-200 py-4 last:border-b-0 dark:border-zinc-800">
+    <li id={`item-${itemId}`} className="border-b border-zinc-200 py-4 last:border-b-0 dark:border-zinc-800">
       <div className="flex items-start gap-3">
         <button type="button" onClick={onEdit} className="min-w-0 flex-1 text-left">
           <span className="flex items-baseline justify-between gap-3">
@@ -160,6 +163,7 @@ export function LedgerRow({
 }
 
 function LedgerEdit({
+  itemId,
   kind,
   amount,
   date,
@@ -169,6 +173,7 @@ function LedgerEdit({
   onClose,
   onSave,
 }: {
+  itemId: string;
   kind: LedgerKind;
   amount: number;
   date: string;
@@ -212,7 +217,7 @@ function LedgerEdit({
   }
 
   return (
-    <li className="border-b border-zinc-200 py-4 last:border-b-0 dark:border-zinc-800">
+    <li id={`item-${itemId}`} className="border-b border-zinc-200 py-4 last:border-b-0 dark:border-zinc-800">
       <form onSubmit={(event) => void onSubmit(event)} className="flex flex-col gap-2">
         <KindToggle
           value={draftKind}

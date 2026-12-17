@@ -43,12 +43,14 @@ export function MoodPicker({
 }
 
 export function DiaryRow({
+  itemId,
   mood,
   date,
   body,
   onSave,
   onDelete,
 }: {
+  itemId: string;
   mood: MoodId;
   date: string;
   body: string;
@@ -83,7 +85,7 @@ export function DiaryRow({
     }
 
     return (
-      <li className="border-b border-zinc-200 py-4 last:border-b-0 dark:border-zinc-800">
+      <li id={`item-${itemId}`} className="border-b border-zinc-200 py-4 last:border-b-0 dark:border-zinc-800">
         <form onSubmit={(event) => void onSubmit(event)} className="flex flex-col gap-2">
           <MoodPicker value={draftMood} onChange={setDraftMood} />
           <input name="date" type="date" required defaultValue={date} aria-label="日期" className={dateClass} />
@@ -119,7 +121,7 @@ export function DiaryRow({
   }
 
   return (
-    <li className="border-b border-zinc-200 py-4 last:border-b-0 dark:border-zinc-800">
+    <li id={`item-${itemId}`} className="border-b border-zinc-200 py-4 last:border-b-0 dark:border-zinc-800">
       <div className="flex items-start gap-3">
         <button type="button" onClick={() => setEditing(true)} className="min-w-0 flex-1 text-left">
           <span className="text-sm font-medium">{moodLabel(mood)}</span>

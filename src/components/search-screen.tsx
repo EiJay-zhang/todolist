@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { AppFrame } from "@/components/app-frame";
 import { useQuery } from "@/components/use-query";
 import { guideKindLabel, type GuideKind } from "@/lib/guides";
+import { kindLabel, type LedgerKind } from "@/lib/ledger";
 import { moodLabel } from "@/lib/moods";
 
 type SessionResponse = { email: string | null };
@@ -16,6 +17,10 @@ type SearchResponse = {
   diaries: { id: string; date: string; mood: string; excerpt: string }[];
   guides: { id: string; title: string; kind: GuideKind; place: string }[];
   vault?: { id: string; name: string; account: string }[];
+  ledger?: { id: string; kind: LedgerKind; date: string; category: string; note: string }[];
+  anniversaries?: { id: string; title: string }[];
+  countdowns?: { id: string; title: string }[];
+  spans?: { id: string; title: string }[];
 };
 
 const fieldClass =
@@ -46,7 +51,7 @@ export function SearchScreen() {
       {q ? (
         <SearchResults q={q} />
       ) : (
-        <p className="mt-4 text-sm leading-6 text-zinc-500">在待办、备忘录、日记、攻略和账号里找。密码不会被搜到。</p>
+        <p className="mt-4 text-sm leading-6 text-zinc-500">在待办、备忘录、日记、攻略、账号、记账和日子里找。密码不会被搜到。</p>
       )}
     </AppFrame>
   );
@@ -99,47 +104,83 @@ function SearchResults({ q }: { q: string }) {
   const groups = [
     {
       title: "待办",
-      href: "/",
       items: result.data.todos.map((item) => ({
         id: item.id,
+        href: `/#item-${item.id}`,
         title: item.title,
         detail: item.done ? "已完成" : "",
       })),
     },
     {
       title: "备忘录",
-      href: "/memo",
       items: result.data.memos.map((item) => ({
         id: item.id,
+        href: `/memo#item-${item.id}`,
         title: item.title,
         detail: item.excerpt && item.excerpt !== item.title ? item.excerpt : "",
       })),
     },
     {
       title: "日记",
-      href: "/diary",
       items: result.data.diaries.map((item) => ({
         id: item.id,
+        href: `/diary?date=${item.date}#item-${item.id}`,
         title: [item.date, moodLabel(item.mood)].filter(Boolean).join(" · "),
         detail: item.excerpt,
       })),
     },
     {
       title: "账号密码",
-      href: "/vault",
       items: (result.data.vault ?? []).map((item) => ({
         id: item.id,
+        href: `/vault#item-${item.id}`,
         title: item.name,
         detail: item.account,
       })),
     },
     {
       title: "攻略",
-      href: "/memo?section=guide",
       items: result.data.guides.map((item) => ({
         id: item.id,
+        href: `/memo?section=guide#item-${item.id}`,
         title: item.title,
         detail: [guideKindLabel[item.kind], item.place].filter(Boolean).join(" · "),
+      })),
+    },
+    {
+      title: "记账",
+      items: (result.data.ledger ?? []).map((item) => ({
+        id: item.id,
+        href: `/ledger?month=${item.date.slice(0, 7)}#item-${item.id}`,
+        title: `${kindLabel(item.kind)} · ${item.category}`,
+        detail: [item.date, item.note].filter(Boolean).join(" · "),
+      })),
+    },
+    {
+      title: "纪念日",
+      items: (result.data.anniversaries ?? []).map((item) => ({
+        id: item.id,
+        href: `/days#item-${item.id}`,
+        title: item.title,
+        detail: "",
+      })),
+    },
+    {
+      title: "倒计时",
+      items: (result.data.countdowns ?? []).map((item) => ({
+        id: item.id,
+        href: `/days?section=countdown#item-${item.id}`,
+        title: item.title,
+        detail: "",
+      })),
+    },
+    {
+      title: "跨度",
+      items: (result.data.spans ?? []).map((item) => ({
+        id: item.id,
+        href: `/days?section=span#item-${item.id}`,
+        title: item.title,
+        detail: "",
       })),
     },
   ];
@@ -157,7 +198,7 @@ function SearchResults({ q }: { q: string }) {
             <ul className="overflow-hidden rounded-2xl border border-zinc-200 bg-white/60 dark:border-zinc-800 dark:bg-zinc-950/40">
               {group.items.map((item) => (
                 <li key={item.id} className="border-b border-zinc-200 last:border-b-0 dark:border-zinc-800">
-                  <Link href={group.href} className="block min-w-0 px-4 py-3 transition hover:bg-white dark:hover:bg-zinc-900">
+                  <Link href={item.href} className="block min-w-0 px-4 py-3 transition hover:bg-white dark:hover:bg-zinc-900">
                     <span className="block truncate text-sm font-medium">{item.title}</span>
                     {item.detail ? (
                       <span className="mt-1 block truncate text-sm text-zinc-500">{item.detail}</span>

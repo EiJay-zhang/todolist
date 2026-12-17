@@ -42,7 +42,8 @@ def test_setup_login_todos_and_anniversaries(client: TestClient):
         json={"email": " Me@Example.com ", "password": "password1", "confirm": "password1"},
     )
     assert created.status_code == 201
-    assert created.json() == {"ok": True}
+    assert created.json()["ok"] is True
+    assert len(created.json()["recoveryCode"]) == 19
     assert "todolist_session" in created.cookies
 
     again = client.post(
@@ -898,3 +899,80 @@ def test_vault_is_encrypted_and_private(client: TestClient):
     assert client.get("/api/vault").json()["entries"] == []
     assert client.patch(f"/api/vault/{item['id']}", json={"name": "抢走"}).status_code == 404
     assert client.delete(f"/api/vault/{item['id']}").status_code == 404
+
+
+def test_recovery_code_resets_the_password(client: TestClient):
+    created = client.post(
+        "/api/auth/setup",
+        json={"email": "me@example.com", "password": "password1", "confirm": "password1"},
+    )
+    code = created.json()["recoveryCode"]
+    client.post("/api/auth/logout")
+    blocked = client.post("/api/auth/login", json={"email": "me@example.com", "password": "password1"})
+    assert blocked.status_code == 200
+    client.post("/api/auth/logout")
+
+    wrong = client.post(
+        "/api/auth/recover",
+        json={"email": "me@example.com", "code": "ZZZZ-ZZZZ-ZZZZ-ZZZZ", "password": "password2", "confirm": "password2"},
+    )
+    assert wrong.status_code == 401
+
+    reset = client.post(
+        "/api/auth/recover",
+        json={"email": "me@example.com", "code": code.lower(), "password": "password2", "confirm": "password2"},
+    )
+    assert reset.status_code == 200
+    assert reset.json()["recoveryCode"] != code
+    assert client.get("/api/auth/session").json()["email"] == "me@example.com"
+    client.post("/api/auth/logout")
+    assert client.post("/api/auth/login", json={"email": "me@example.com", "password": "password1"}).status_code == 401
+    assert client.post("/api/auth/login", json={"email": "me@example.com", "password": "password2"}).status_code == 200
+
+    fresh = client.post("/api/auth/recovery", json={"password": "password2"})
+    assert fresh.status_code == 200
+    assert len(fresh.json()["recoveryCode"]) == 19
+
+
+def test_import_restores_export_without_duplicating(client: TestClient):
+    _login(client)
+    client.post("/api/todos", json={"title": "买菜", "dueDate": "2026-12-16"})
+    client.post("/api/ledger", json={"kind": "expense", "amount": 1250, "date": "2026-12-16", "category": "餐饮", "note": "午饭"})
+    exported = client.get("/api/export").json()
+    todo_id = exported["todos"][0]["id"]
+    assert client.delete(f"/api/todos/{todo_id}").status_code == 200
+
+    restored = client.post("/api/import", json=exported)
+    assert restored.status_code == 200
+    assert restored.json()["imported"] == 1
+    assert restored.json()["skipped"] >= 1
+    titles = [item["title"] for item in client.get("/api/todos").json()["todos"]]
+    assert titles == ["买菜"]
+
+    again = client.post("/api/import", json=exported)
+    assert again.json()["imported"] == 0
+    assert len(client.get("/api/todos").json()["todos"]) == 1
+
+    found = client.get("/api/search", params={"q": "午饭"}).json()["ledger"]
+    assert found[0]["category"] == "餐饮"
+
+
+def test_editing_a_repeat_changes_the_next_one_and_can_stop(client: TestClient):
+    _login(client)
+    created = client.post(
+        "/api/todos",
+        json={"title": "浇水", "dueDate": "2020-01-01", "repeat": "daily"},
+    )
+    item = created.json()["todo"]
+    client.patch(f"/api/todos/{item['id']}", json={"done": True})
+    opened = [todo for todo in client.get("/api/todos").json()["todos"] if not todo["done"]][0]
+    renamed = client.patch(f"/api/todos/{opened['id']}", json={"title": "浇花"})
+    assert renamed.status_code == 200
+    client.patch(f"/api/todos/{opened['id']}", json={"done": True})
+    following = [todo for todo in client.get("/api/todos").json()["todos"] if not todo["done"]]
+    assert following[0]["title"] == "浇花"
+
+    stopped = client.patch(f"/api/todos/{following[0]['id']}", json={"repeat": "none"})
+    assert stopped.json()["todo"]["repeat"] == "none"
+    client.patch(f"/api/todos/{following[0]['id']}", json={"done": True})
+    assert [todo for todo in client.get("/api/todos").json()["todos"] if not todo["done"]] == []

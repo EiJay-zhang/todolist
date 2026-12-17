@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { AnniversaryRow } from "@/components/anniversary-row";
+import { ScrollToHash } from "@/components/scroll-to-hash";
 import { useQuery } from "@/components/use-query";
 import { api, errorMessage } from "@/lib/client-api";
 import type { AnniversaryItem } from "@/lib/anniversaries";
@@ -57,6 +58,7 @@ export function AnniversaryPanel() {
 
   return (
     <div>
+      <ScrollToHash ready />
       <p className="mb-4 text-sm text-zinc-500">每年循环。已过从记下的那天起算，还有是到下一次周年。</p>
       <form onSubmit={(event) => void onSubmit(event)} className="flex flex-col gap-2 sm:flex-row">
         <label htmlFor="anniversary-title" className="sr-only">
@@ -98,6 +100,7 @@ export function AnniversaryPanel() {
           {anniversaries.data.anniversaries.map((item) => (
             <AnniversaryRow
               key={item.id}
+              itemId={item.id}
               title={item.title}
               date={item.date}
               daysPassed={item.daysPassed}

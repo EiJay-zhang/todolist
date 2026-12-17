@@ -151,6 +151,7 @@ function TodoGroup({
           {todos.map((todo) => (
             <li
               key={todo.id}
+              id={`item-${todo.id}`}
               className={`flex items-start gap-3 border-b border-l-4 border-zinc-200 px-3 py-3 last:border-b-0 dark:border-zinc-800 ${
                 todo.done ? urgencyTone[todo.urgency].edge : urgencyTone[todo.urgency].row
               }`}
@@ -203,6 +204,15 @@ function TodoGroup({
                     className={whenClass}
                   />
                   <DeleteTodoButton onDelete={() => onDelete(todo)} />
+                  {!todo.done && todo.repeat !== "none" ? (
+                    <button
+                      type="button"
+                      onClick={() => void onRepeat(todo, "none")}
+                      className="text-xs text-zinc-500 hover:text-zinc-950 dark:hover:text-zinc-50"
+                    >
+                      结束重复
+                    </button>
+                  ) : null}
                 </div>
               </div>
             </li>

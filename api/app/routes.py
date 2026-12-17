@@ -16,6 +16,7 @@ from app.dates import today_iso
 from app.db import get_db
 from app.errors import ApiError
 from app.exporting import export_account
+from app.importing import import_account
 from app.guides import create_guide, delete_guide, list_guides, read_stops, update_guide
 from app.ledger import (
     create_entry,
@@ -46,6 +47,8 @@ from app.security import (
     current_user,
     json_object,
     login_account,
+    recover_account,
+    replace_recovery_code,
     require_user,
     session_payload,
     set_session_cookie,
@@ -97,7 +100,7 @@ def read_session(request: Request, db: Session = Depends(get_db)):
 @router.post("/auth/setup")
 async def setup(request: Request, response: Response, db: Session = Depends(get_db)):
     body = await json_object(request)
-    user = setup_account(
+    user, code = setup_account(
         db,
         normalize_email(body.get("email")),
         read_password(body.get("password")),
@@ -105,7 +108,7 @@ async def setup(request: Request, response: Response, db: Session = Depends(get_
     )
     set_session_cookie(response, user.id)
     response.status_code = 201
-    return {"ok": True}
+    return {"ok": True, "recoveryCode": code}
 
 
 @router.post("/auth/login")
@@ -114,6 +117,28 @@ async def login(request: Request, response: Response, db: Session = Depends(get_
     user = login_account(db, normalize_email(body.get("email")), read_password(body.get("password")))
     set_session_cookie(response, user.id)
     return {"ok": True}
+
+
+@router.post("/auth/recover")
+async def recover(request: Request, response: Response, db: Session = Depends(get_db)):
+    body = await json_object(request)
+    user, code = recover_account(
+        db,
+        normalize_email(body.get("email")),
+        read_password(body.get("code")),
+        read_password(body.get("password")),
+        read_password(body.get("confirm")),
+    )
+    set_session_cookie(response, user.id)
+    return {"ok": True, "recoveryCode": code}
+
+
+@router.post("/auth/recovery")
+async def refresh_recovery(request: Request, db: Session = Depends(get_db)):
+    user = require_user(request, db)
+    body = await json_object(request)
+    code = replace_recovery_code(db, user, read_password(body.get("password")))
+    return {"recoveryCode": code}
 
 
 @router.post("/auth/logout")
@@ -193,6 +218,16 @@ def export_data(request: Request, db: Session = Depends(get_db)):
         media_type="application/json; charset=utf-8",
         headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote('记事.json')}"},
     )
+
+
+@router.post("/import")
+async def import_data(request: Request, db: Session = Depends(get_db)):
+    user = require_user(request, db)
+    body = await json_object(request)
+    try:
+        return import_account(db, user.id, body)
+    except ValueError as exc:
+        raise ApiError(str(exc), 400) from None
 
 
 @router.get("/todos")

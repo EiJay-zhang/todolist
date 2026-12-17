@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { AppFrame } from "@/components/app-frame";
 import { GuideScreen } from "@/components/guide-screen";
 import { MemoRow } from "@/components/memo-row";
+import { ScrollToHash } from "@/components/scroll-to-hash";
 import { SectionNav } from "@/components/section-nav";
 import { useQuery } from "@/components/use-query";
 import { api, errorMessage } from "@/lib/client-api";
@@ -105,6 +106,7 @@ function MemoList() {
 
   return (
     <>
+      <ScrollToHash ready />
       <form onSubmit={(event) => void onSubmit(event)} className="flex flex-col gap-2">
         <label htmlFor="memo-title" className="sr-only">
           标题
@@ -148,6 +150,7 @@ function MemoList() {
           {memos.data.memos.map((item) => (
             <MemoRow
               key={item.id}
+              itemId={item.id}
               title={item.title}
               body={item.body}
               updatedAt={item.updatedAt}

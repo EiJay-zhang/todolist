@@ -1,0 +1,2 @@
+ALTER TABLE "User" ADD COLUMN "recoveryHash" TEXT;
+ALTER TABLE "Todo" ADD COLUMN "seriesId" TEXT;

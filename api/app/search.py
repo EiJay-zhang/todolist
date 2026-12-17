@@ -1,7 +1,7 @@
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
-from app.models import Diary, Guide, Memo, Todo, VaultEntry
+from app.models import Anniversary, Countdown, Diary, Guide, LedgerEntry, Memo, Span, Todo, VaultEntry
 
 _LIMIT = 30
 
@@ -71,6 +71,23 @@ def search_account(db: Session, user_id: str, query: str) -> dict[str, object]:
         )
         .limit(_LIMIT)
     ).all()
+    ledger = db.scalars(
+        select(LedgerEntry)
+        .where(
+            LedgerEntry.userId == user_id,
+            or_(_contains(LedgerEntry.category, query), _contains(LedgerEntry.note, query)),
+        )
+        .limit(_LIMIT)
+    ).all()
+    anniversaries = db.scalars(
+        select(Anniversary).where(Anniversary.userId == user_id, _contains(Anniversary.title, query)).limit(_LIMIT)
+    ).all()
+    countdowns = db.scalars(
+        select(Countdown).where(Countdown.userId == user_id, _contains(Countdown.title, query)).limit(_LIMIT)
+    ).all()
+    spans = db.scalars(
+        select(Span).where(Span.userId == user_id, _contains(Span.title, query)).limit(_LIMIT)
+    ).all()
     return {
         "query": query,
         "todos": [{"id": row.id, "title": row.title, "done": row.done} for row in todos],
@@ -90,4 +107,17 @@ def search_account(db: Session, user_id: str, query: str) -> dict[str, object]:
             {"id": row.id, "title": row.title, "kind": row.kind, "place": row.place} for row in guides
         ],
         "vault": [{"id": row.id, "name": row.name, "account": row.account} for row in vault],
+        "ledger": [
+            {
+                "id": row.id,
+                "kind": row.kind,
+                "date": row.day.isoformat(),
+                "category": row.category,
+                "note": _excerpt(row.note, query) if row.note else "",
+            }
+            for row in ledger
+        ],
+        "anniversaries": [{"id": row.id, "title": row.title} for row in anniversaries],
+        "countdowns": [{"id": row.id, "title": row.title} for row in countdowns],
+        "spans": [{"id": row.id, "title": row.title} for row in spans],
     }

@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { AppFrame } from "@/components/app-frame";
+import { ScrollToHash } from "@/components/scroll-to-hash";
 import { LedgerCharts } from "@/components/ledger-charts";
 import { CategoryPicker, KindToggle, LedgerRow } from "@/components/ledger-row";
 import { useQuery } from "@/components/use-query";
@@ -29,12 +30,12 @@ function ledgerPath(month: MonthChoice) {
 
 export function LedgerScreen() {
   const router = useRouter();
+  const params = useSearchParams();
   const session = useQuery<SessionResponse>("/api/auth/session");
-  const [month, setMonth] = useState<MonthChoice | "">("");
-
-  useEffect(() => {
-    setMonth(formatLocalDate(new Date()).slice(0, 7));
-  }, []);
+  const requested = params.get("month");
+  const [month, setMonth] = useState<MonthChoice>(() =>
+    requested && /^\d{4}-\d{2}$/.test(requested) ? requested : formatLocalDate(new Date()).slice(0, 7),
+  );
 
   useEffect(() => {
     if (session.data && !session.data.email) {
@@ -45,7 +46,7 @@ export function LedgerScreen() {
   if (session.error && !session.data) {
     return <p className="text-sm text-rose-700 dark:text-rose-400">{session.error}</p>;
   }
-  if (!session.data?.email || !month) {
+  if (!session.data?.email) {
     return <p className="text-sm text-zinc-500">加载中…</p>;
   }
 
@@ -73,20 +74,17 @@ function LedgerBook({
   const [kind, setKind] = useState<LedgerKind>("expense");
   const [category, setCategory] = useState("");
   const [amount, setAmount] = useState("");
-  const [date, setDate] = useState("");
+  const [date, setDate] = useState(() => formatLocalDate(new Date()));
   const [note, setNote] = useState("");
   const [actionError, setActionError] = useState<string | null>(null);
   const [importMessage, setImportMessage] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
-
-  useEffect(() => {
+  const [editingMonth, setEditingMonth] = useState(month);
+  if (editingMonth !== month) {
+    setEditingMonth(month);
     setEditingId(null);
-  }, [month]);
-
-  useEffect(() => {
-    setDate(formatLocalDate(new Date()));
-  }, []);
+  }
 
   async function change(task: () => Promise<void>) {
     setActionError(null);
@@ -198,6 +196,7 @@ function LedgerBook({
 
   return (
     <AppFrame email={email} title="记账" active="ledger">
+      <ScrollToHash ready />
       <p className="mb-4 text-sm text-zinc-500">记下收入和支出，也可以给分类设每月预算。可以导入表格，也可以把当前账单导出。</p>
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div className="flex items-end gap-2">
@@ -336,6 +335,7 @@ function LedgerBook({
           {entries.data.entries.map((item) => (
             <LedgerRow
               key={item.id}
+              itemId={item.id}
               kind={item.kind}
               amount={item.amount}
               date={item.date}

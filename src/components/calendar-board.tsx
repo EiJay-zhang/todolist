@@ -5,6 +5,7 @@ import Link from "next/link";
 import { TodoGroups } from "@/components/todo-group";
 import { formatDayLabel, monthCells, occursOn } from "@/lib/dates";
 import type { CountdownItem } from "@/lib/countdowns";
+import type { GuideItem } from "@/lib/guides";
 import type { DiaryItem } from "@/lib/diaries";
 import { moodLabel } from "@/lib/moods";
 import type { SpanItem } from "@/lib/spans";
@@ -18,6 +19,7 @@ export function CalendarBoard({
   countdowns = [],
   spans = [],
   diaries = [],
+  guides = [],
   today,
   onCreate,
   onToggle,
@@ -32,6 +34,7 @@ export function CalendarBoard({
   countdowns?: CountdownItem[];
   spans?: SpanItem[];
   diaries?: DiaryItem[];
+  guides?: GuideItem[];
   today: string;
   onCreate: (title: string, dueDate: string, dueTime: string | null) => Promise<boolean>;
   onToggle: (todo: TodoItem) => Promise<boolean>;
@@ -48,6 +51,7 @@ export function CalendarBoard({
   const cells = monthCells(cursor.year, cursor.month);
   const dayTodos = todos.filter((todo) => todo.dueDate === selected);
   const dayDiaries = diaries.filter((item) => item.date === selected);
+  const dayGuides = guides.filter((item) => coversDay(item.startDate, item.endDate, selected));
   const dayAnniversaries = anniversaries.filter((item) => occursOn(item.date, selected));
   const marks = new Map<string, { open: number; urgency: Urgency }>();
   for (const todo of todos) {
@@ -99,6 +103,7 @@ export function CalendarBoard({
             const hasCountdown = countdowns.some((item) => item.date === cell.iso);
             const hasSpan = spans.some((item) => item.startDate <= cell.iso && cell.iso <= item.endDate);
             const hasDiary = diaries.some((item) => item.date === cell.iso);
+            const hasGuide = guides.some((item) => coversDay(item.startDate, item.endDate, cell.iso));
             const isSelected = cell.iso === selected;
             const isToday = cell.iso === today;
             return (
@@ -108,7 +113,7 @@ export function CalendarBoard({
                 onClick={() => setSelected(cell.iso)}
                 aria-pressed={isSelected}
                 aria-label={formatDayLabel(cell.iso)}
-                className={`flex h-12 flex-col items-center justify-center rounded-2xl text-sm transition ${
+                className={`flex min-h-12 flex-col items-center justify-center rounded-2xl px-0.5 py-1 text-sm transition ${
                   isSelected
                     ? "bg-zinc-950 text-white dark:bg-zinc-50 dark:text-zinc-950"
                     : isToday
@@ -117,7 +122,7 @@ export function CalendarBoard({
                 } ${cell.inMonth ? "" : "text-zinc-400"}`}
               >
                 <span>{Number(cell.iso.slice(8))}</span>
-                <span className="mt-0.5 flex h-1 gap-0.5">
+                <span className="mt-0.5 flex min-h-1 max-w-full flex-wrap justify-center gap-0.5">
                   {mark ? (
                     <span
                       className={`size-1 rounded-full ${
@@ -146,6 +151,9 @@ export function CalendarBoard({
                   ) : null}
                   {hasDiary ? (
                     <span className={`size-1 rounded-full ${isSelected ? "bg-emerald-200" : "bg-emerald-500"}`} />
+                  ) : null}
+                  {hasGuide ? (
+                    <span className={`size-1 rounded-full ${isSelected ? "bg-orange-200" : "bg-orange-500"}`} />
                   ) : null}
                 </span>
               </button>
@@ -217,18 +225,35 @@ export function CalendarBoard({
               ))}
           </ul>
         ) : null}
+        {dayGuides.length > 0 ? (
+          <ul className="space-y-1 text-sm">
+            {dayGuides.map((item) => (
+              <li key={item.id}>
+                <Link href={`/memo?section=guide#item-${item.id}`} className="hover:text-zinc-950 dark:hover:text-zinc-50">
+                  攻略 · {item.title}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : null}
         {dayDiaries.length > 0 ? (
           <ul className="space-y-1 text-sm">
             {dayDiaries.map((item) => (
               <li key={item.id}>
-                <Link href="/diary">
+                <Link href={`/diary?date=${item.date}#item-${item.id}`} className="hover:text-zinc-950 dark:hover:text-zinc-50">
                   日记 · {moodLabel(item.mood)}
                   {item.body ? ` · ${item.body.replace(/\s+/g, " ").slice(0, 42)}` : ""}
                 </Link>
               </li>
             ))}
           </ul>
-        ) : null}
+        ) : (
+          <p className="text-sm">
+            <Link href={`/diary?date=${selected}`} className="text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-50">
+              写下这一天
+            </Link>
+          </p>
+        )}
         {dayTodos.length === 0 ? (
           <p className="text-sm text-zinc-500">这一天没有待办。</p>
         ) : (
@@ -261,6 +286,13 @@ async function submitDayTodo(
   if (created) {
     form.reset();
   }
+}
+
+function coversDay(start: string | null, end: string | null, iso: string) {
+  if (!start) {
+    return false;
+  }
+  return start <= iso && iso <= (end ?? start);
 }
 
 const navButton =

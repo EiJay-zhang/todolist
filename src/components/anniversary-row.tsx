@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { errorMessage } from "@/lib/client-api";
 
 export function AnniversaryRow({
+  itemId,
   title,
   date,
   daysPassed,
@@ -11,6 +12,7 @@ export function AnniversaryRow({
   onSave,
   onDelete,
 }: {
+  itemId: string;
   title: string;
   date: string;
   daysPassed: number;
@@ -44,7 +46,7 @@ export function AnniversaryRow({
     }
 
     return (
-      <li className="border-b border-zinc-200 py-4 last:border-b-0 dark:border-zinc-800">
+      <li id={`item-${itemId}`} className="border-b border-zinc-200 py-4 last:border-b-0 dark:border-zinc-800">
         <form
           onSubmit={(event) => void onSubmit(event)}
           className="flex flex-col gap-2 sm:flex-row sm:items-center"
@@ -80,7 +82,7 @@ export function AnniversaryRow({
   }
 
   return (
-    <li className="flex items-center gap-3 border-b border-zinc-200 py-4 last:border-b-0 dark:border-zinc-800">
+    <li id={`item-${itemId}`} className="flex items-center gap-3 border-b border-zinc-200 py-4 last:border-b-0 dark:border-zinc-800">
       <div className="min-w-0 flex-1">
         <button type="button" onClick={() => setEditing(true)} className="truncate text-left text-sm">
           {title}

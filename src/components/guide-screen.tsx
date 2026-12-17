@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { AppFrame } from "@/components/app-frame";
+import { ScrollToHash } from "@/components/scroll-to-hash";
 import { GuideRow, type GuideDraft } from "@/components/guide-row";
 import { StopEditor, plainStops, type DraftStop } from "@/components/guide-route";
 import { useQuery } from "@/components/use-query";
@@ -111,6 +112,7 @@ export function GuideScreen({ embedded = false }: { embedded?: boolean }) {
 
   const body = (
     <>
+      <ScrollToHash ready />
       <p className="mb-4 text-sm text-zinc-500">
         攻略记下路过的地方，计划排好接下来要去的行程。动线里每一站写时间和地方，两站之间写出行方式。
       </p>
@@ -205,6 +207,7 @@ export function GuideScreen({ embedded = false }: { embedded?: boolean }) {
           {visible.map((item) => (
             <GuideRow
               key={item.id}
+              itemId={item.id}
               kind={item.kind}
               title={item.title}
               place={item.place}

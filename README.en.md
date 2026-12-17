@@ -17,7 +17,7 @@ The browser only talks to Next.js. `/api` is proxied to FastAPI. Sign in with em
 | Ledger | `/ledger` | Income and expenses, a monthly balance, category budgets, and CSV import and export |
 | Days | `/days` | Anniversaries, one-day countdowns, and date spans. Switch with `?section=`. `/anniversary`, `/countdown`, and `/span` redirect here |
 
-The header searches todos, memos, diary entries, guides, and saved login names or accounts. The account page can export everything, including saved logins. Email, password, and theme color are stored on the account. Directory layout and API routes are in [docs/目录结构.md](docs/目录结构.md). Each deploy is recorded in [docs/更新日志.md](docs/更新日志.md). Both are in Chinese.
+The header searches todos, memos, diary entries, guides, saved login names or accounts, the ledger, and days. The account page can export everything and import that JSON back. The file includes saved logins and leaves out the login password. A recovery code resets a forgotten login password. Email, password, and theme color are stored on the account. Directory layout and API routes are in [docs/目录结构.md](docs/目录结构.md). Each deploy is recorded in [docs/更新日志.md](docs/更新日志.md). Both are in Chinese.
 
 ## Requirements
 
