@@ -1,0 +1,281 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import { errorMessage } from "@/lib/client-api";
+import {
+  NOTE_IMAGE_LIMIT,
+  noteHeading,
+  noteImagePayload,
+  readNoteFile,
+  splitNoteLinks,
+  type NoteDraftImage,
+  type NoteImage,
+} from "@/lib/notes";
+
+const fieldClass =
+  "w-full rounded-xl border border-zinc-200 bg-white/90 px-3 py-2 text-sm shadow-sm outline-none transition focus:border-zinc-400 focus:ring-4 focus:ring-zinc-200/80 dark:border-zinc-800 dark:bg-zinc-950 dark:focus:ring-zinc-800";
+
+function formatUpdated(iso: string) {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return "";
+  }
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function NoteBody({ body, muted }: { body: string; muted: boolean }) {
+  return (
+    <span className={`block whitespace-pre-wrap break-words text-sm ${muted ? "mt-1 text-zinc-600 dark:text-zinc-400" : ""}`}>
+      {splitNoteLinks(body).map((part, index) =>
+        part.href ? (
+          <a
+            key={`${part.href}-${index}`}
+            href={part.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="break-all underline underline-offset-2"
+            onClick={(event) => event.stopPropagation()}
+          >
+            {part.text}
+          </a>
+        ) : (
+          <span key={index}>{part.text}</span>
+        ),
+      )}
+    </span>
+  );
+}
+
+function NoteGallery({ noteId, images }: { noteId: string; images: NoteImage[] }) {
+  if (images.length === 0) {
+    return null;
+  }
+  return (
+    <div className="mt-2 grid grid-cols-2 gap-2">
+      {images.map((image) => {
+        const href = `/api/notes/${noteId}/images/${image.id}`;
+        return (
+          <a
+            key={image.id}
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <img src={href} alt="" className="max-h-72 max-w-full rounded-xl object-contain" />
+          </a>
+        );
+      })}
+    </div>
+  );
+}
+
+export function NoteImagePicker({
+  inputId,
+  drafts,
+  onChange,
+  onError,
+}: {
+  inputId: string;
+  drafts: NoteDraftImage[];
+  onChange: (next: NoteDraftImage[]) => void;
+  onError: (message: string | null) => void;
+}) {
+  async function onFiles(files: FileList | null) {
+    if (!files || files.length === 0) {
+      return;
+    }
+    onError(null);
+    const room = NOTE_IMAGE_LIMIT - drafts.length;
+    if (room <= 0) {
+      onError("最多 6 张图片");
+      return;
+    }
+    try {
+      const added = await Promise.all(Array.from(files).slice(0, room).map((file) => readNoteFile(file)));
+      onChange([...drafts, ...added]);
+      if (files.length > room) {
+        onError("最多 6 张图片");
+      }
+    } catch (caught) {
+      onError(errorMessage(caught));
+    }
+  }
+
+  return (
+    <div>
+      <label htmlFor={inputId} className="inline-flex cursor-pointer text-sm text-zinc-600 dark:text-zinc-400">
+        添加图片
+      </label>
+      <input
+        id={inputId}
+        type="file"
+        accept="image/jpeg,image/png,image/gif,image/webp"
+        multiple
+        className="sr-only"
+        onChange={(event) => {
+          void onFiles(event.currentTarget.files);
+          event.currentTarget.value = "";
+        }}
+      />
+      {drafts.length > 0 ? (
+        <ul className="mt-2 grid grid-cols-2 gap-2">
+          {drafts.map((image) => (
+            <li key={image.key} className="relative">
+              <img src={image.preview} alt="" className="max-h-40 max-w-full rounded-xl object-contain" />
+              <button
+                type="button"
+                onClick={() => onChange(drafts.filter((item) => item.key !== image.key))}
+                className="absolute right-2 top-2 rounded-full bg-white/90 px-2 py-0.5 text-xs text-zinc-700 shadow-sm dark:bg-zinc-950/90 dark:text-zinc-200"
+              >
+                移除
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
+export function NoteRow({
+  itemId,
+  title,
+  body,
+  images,
+  updatedAt,
+  onSave,
+  onDelete,
+}: {
+  itemId: string;
+  title: string;
+  body: string;
+  images: NoteImage[];
+  updatedAt: string;
+  onSave: (input: { title: string; body: string; images: ReturnType<typeof noteImagePayload> }) => Promise<boolean>;
+  onDelete: () => Promise<boolean>;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [drafts, setDrafts] = useState<NoteDraftImage[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+  const updated = formatUpdated(updatedAt);
+  const heading = noteHeading({ title, body });
+
+  function startEdit() {
+    setDrafts(
+      images.map((image) => ({
+        key: image.id,
+        id: image.id,
+        preview: `/api/notes/${itemId}/images/${image.id}`,
+      })),
+    );
+    setError(null);
+    setEditing(true);
+  }
+
+  if (editing) {
+    async function onSubmit(event: FormEvent<HTMLFormElement>) {
+      event.preventDefault();
+      const form = new FormData(event.currentTarget);
+      const nextBody = String(form.get("body") ?? "");
+      if (!nextBody.trim() && drafts.length === 0) {
+        setError("请填写内容");
+        return;
+      }
+      setPending(true);
+      setError(null);
+      try {
+        const saved = await onSave({
+          title: String(form.get("title") ?? ""),
+          body: nextBody,
+          images: noteImagePayload(drafts),
+        });
+        if (saved) {
+          setEditing(false);
+        }
+      } catch (caught) {
+        setError(errorMessage(caught));
+      } finally {
+        setPending(false);
+      }
+    }
+
+    return (
+      <li id={`item-${itemId}`} className="border-b border-zinc-200 py-4 last:border-b-0 dark:border-zinc-800">
+        <form onSubmit={(event) => void onSubmit(event)} className="flex flex-col gap-2">
+          <input
+            name="title"
+            defaultValue={title}
+            maxLength={200}
+            aria-label="随记标题"
+            placeholder="标题，可以不写"
+            className={fieldClass}
+          />
+          <textarea
+            name="body"
+            defaultValue={body}
+            maxLength={8000}
+            rows={6}
+            aria-label="随记内容"
+            className={fieldClass}
+          />
+          <NoteImagePicker
+            inputId={`note-images-${itemId}`}
+            drafts={drafts}
+            onChange={setDrafts}
+            onError={setError}
+          />
+          <div className="flex gap-3">
+            <button type="submit" disabled={pending} className="text-sm">
+              保存
+            </button>
+            <button type="button" onClick={() => setEditing(false)} className="text-sm text-zinc-500">
+              取消
+            </button>
+          </div>
+        </form>
+        {error ? <p className="mt-2 text-sm text-rose-700 dark:text-rose-400">{error}</p> : null}
+      </li>
+    );
+  }
+
+  return (
+    <li id={`item-${itemId}`} className="border-b border-zinc-200 py-4 last:border-b-0 dark:border-zinc-800">
+      <div className="flex items-start gap-3">
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={startEdit}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              startEdit();
+            }
+          }}
+          className="min-w-0 flex-1 cursor-pointer text-left"
+        >
+          {title ? <span className="block truncate text-sm">{heading}</span> : null}
+          {body ? <NoteBody body={body} muted={Boolean(title)} /> : null}
+          <NoteGallery noteId={itemId} images={images} />
+        </div>
+        <button
+          type="button"
+          disabled={pending}
+          onClick={() => {
+            if (!window.confirm("删除这条随记？")) {
+              return;
+            }
+            setPending(true);
+            void onDelete().finally(() => setPending(false));
+          }}
+          className="text-sm text-zinc-500 hover:text-rose-700 disabled:opacity-60"
+        >
+          删除
+        </button>
+      </div>
+      {updated ? <p className="mt-1 text-xs text-zinc-500">{updated}</p> : null}
+    </li>
+  );
+}

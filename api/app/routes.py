@@ -36,6 +36,7 @@ from app.ledger import (
     update_entry,
 )
 from app.memos import create_memo, delete_memo, list_memos, update_memo
+from app.notes import create_note, delete_note, list_notes, load_image, parse_images, update_note
 from app.diaries import create_diary, delete_diary, list_diaries, read_diary, read_mood, update_diary
 from app.prefs import dump_json, load_json, merge_timer, read_theme
 from app.search import read_query, search_account
@@ -503,6 +504,20 @@ def _memo_body(value: object) -> str:
         raise ApiError(str(exc), 400) from None
 
 
+def _note_text(value: object) -> str:
+    try:
+        return read_body(value)
+    except ValueError as exc:
+        raise ApiError(str(exc), 400) from None
+
+
+def _note_images(value: object, *, allow_ids: bool) -> list[dict[str, object]]:
+    try:
+        return parse_images(value, allow_ids=allow_ids)
+    except ValueError as exc:
+        raise ApiError(str(exc), 400) from None
+
+
 def _vault_fields(body: dict[str, object], *, creating: bool) -> dict[str, object]:
     fields: dict[str, object] = {}
     try:
@@ -566,6 +581,76 @@ def remove_vault(entry_id: str, request: Request, db: Session = Depends(get_db))
         raise ApiError("找不到这条记录", 404)
     if not delete_vault_entry(db, user.id, entry_id):
         raise ApiError("找不到这条记录", 404)
+    return {"ok": True}
+
+
+@router.get("/notes")
+def get_notes(request: Request, db: Session = Depends(get_db)):
+    user = require_user(request, db)
+    return {"notes": list_notes(db, user.id)}
+
+
+@router.post("/notes")
+async def post_note(request: Request, response: Response, db: Session = Depends(get_db)):
+    user = require_user(request, db)
+    body = await json_object(request)
+    try:
+        note = create_note(
+            db,
+            user.id,
+            read_title(body.get("title")),
+            _note_text(body.get("body")),
+            _note_images(body.get("images"), allow_ids=False),
+        )
+    except ValueError as exc:
+        raise ApiError(str(exc), 400) from None
+    response.status_code = 201
+    return {"note": note}
+
+
+@router.get("/notes/{note_id}/images/{image_id}")
+def get_note_image(note_id: str, image_id: str, request: Request, db: Session = Depends(get_db)):
+    user = require_user(request, db)
+    if not _valid_id(note_id) or not _valid_id(image_id):
+        raise ApiError("找不到这张图片", 404)
+    loaded = load_image(db, user.id, note_id, image_id)
+    if loaded is None:
+        raise ApiError("找不到这张图片", 404)
+    mime, data = loaded
+    return Response(content=data, media_type=mime)
+
+
+@router.patch("/notes/{note_id}")
+async def patch_note(note_id: str, request: Request, db: Session = Depends(get_db)):
+    user = require_user(request, db)
+    if not _valid_id(note_id):
+        raise ApiError("找不到这条随记", 404)
+    body = await json_object(request)
+    fields: dict[str, object] = {}
+    if "title" in body:
+        fields["title"] = read_title(body.get("title"))
+    if "body" in body:
+        fields["body"] = _note_text(body.get("body"))
+    if "images" in body:
+        fields["images"] = _note_images(body.get("images"), allow_ids=True)
+    if not fields:
+        raise ApiError("没有要修改的内容", 400)
+    try:
+        note = update_note(db, user.id, note_id, fields)
+    except ValueError as exc:
+        raise ApiError(str(exc), 400) from None
+    if note is None:
+        raise ApiError("找不到这条随记", 404)
+    return {"note": note}
+
+
+@router.delete("/notes/{note_id}")
+def remove_note(note_id: str, request: Request, db: Session = Depends(get_db)):
+    user = require_user(request, db)
+    if not _valid_id(note_id):
+        raise ApiError("找不到这条随记", 404)
+    if not delete_note(db, user.id, note_id):
+        raise ApiError("找不到这条随记", 404)
     return {"ok": True}
 
 

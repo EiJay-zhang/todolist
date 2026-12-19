@@ -290,6 +290,105 @@ def test_memos(client: TestClient):
     assert client.get("/api/memos").json()["memos"] == [{"id": second["id"], "title": "想法", "body": "", "updatedAt": second["updatedAt"]}]
 
 
+def test_notes(client: TestClient):
+    blocked = client.get("/api/notes")
+    assert blocked.status_code == 401
+
+    client.post(
+        "/api/auth/setup",
+        json={"email": "me@example.com", "password": "password1", "confirm": "password1"},
+    )
+
+    missing = client.post("/api/notes", json={"title": "只有标题", "body": "   "})
+    assert missing.status_code == 400
+    assert missing.json()["error"] == "请填写内容"
+
+    too_long = client.post("/api/notes", json={"body": "字" * 8001})
+    assert too_long.status_code == 400
+
+    created = client.post("/api/notes", json={"title": "  路过  ", "body": "  想到一件事\n先记下来  "})
+    assert created.status_code == 201
+    item = created.json()["note"]
+    assert item["title"] == "路过"
+    assert item["body"] == "想到一件事\n先记下来"
+    assert item["updatedAt"].endswith("Z")
+
+    later = client.post("/api/notes", json={"body": "没有标题也可以"})
+    assert later.status_code == 201
+    second = later.json()["note"]
+    assert second["title"] == ""
+
+    bodies = [entry["body"] for entry in client.get("/api/notes").json()["notes"]]
+    assert bodies[0] == "没有标题也可以"
+
+    renamed = client.patch(f"/api/notes/{item['id']}", json={"title": "", "body": "改过了"})
+    assert renamed.status_code == 200
+    assert renamed.json()["note"]["title"] == ""
+    assert renamed.json()["note"]["body"] == "改过了"
+
+    empty_patch = client.patch(f"/api/notes/{item['id']}", json={})
+    assert empty_patch.status_code == 400
+
+    blank = client.patch(f"/api/notes/{item['id']}", json={"body": "  "})
+    assert blank.status_code == 400
+
+    removed = client.delete(f"/api/notes/{item['id']}")
+    assert removed.status_code == 200
+    missing_note = client.delete("/api/notes/doesnotexist")
+    assert missing_note.status_code == 404
+    assert client.get("/api/notes").json()["notes"] == [
+        {"id": second["id"], "title": "", "body": "没有标题也可以", "images": [], "updatedAt": second["updatedAt"]}
+    ]
+
+
+_PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+
+
+def test_note_images(client: TestClient):
+    _login(client)
+    missing = client.post("/api/notes", json={"body": "", "images": ["not-an-image"]})
+    assert missing.status_code == 400
+
+    created = client.post("/api/notes", json={"body": "", "images": [{"dataUrl": _PNG}]})
+    assert created.status_code == 201
+    item = created.json()["note"]
+    assert item["body"] == ""
+    assert item["images"][0]["type"] == "image/png"
+    image_id = item["images"][0]["id"]
+
+    fetched = client.get(f"/api/notes/{item['id']}/images/{image_id}")
+    assert fetched.status_code == 200
+    assert fetched.headers["content-type"].startswith("image/png")
+    assert fetched.content.startswith(b"\x89PNG")
+
+    kept = client.patch(f"/api/notes/{item['id']}", json={"body": "配了图"})
+    assert kept.status_code == 200
+    assert kept.json()["note"]["images"][0]["id"] == image_id
+
+    removed = client.patch(f"/api/notes/{item['id']}", json={"images": []})
+    assert removed.status_code == 200
+    assert removed.json()["note"]["images"] == []
+    assert client.get(f"/api/notes/{item['id']}/images/{image_id}").status_code == 404
+
+    again = client.post("/api/notes", json={"images": [{"dataUrl": _PNG}]})
+    picture = again.json()["note"]
+    exported = client.get("/api/export").json()["notes"]
+    saved = next(entry for entry in exported if entry["id"] == picture["id"])
+    assert saved["images"][0]["dataUrl"].startswith("data:image/png;base64,")
+    assert client.delete(f"/api/notes/{picture['id']}").status_code == 200
+
+    restored = client.post("/api/import", json={"notes": [saved]})
+    assert restored.status_code == 200
+    assert restored.json()["imported"] == 1
+    listed = client.get("/api/notes").json()["notes"]
+    assert listed[0]["images"][0]["type"] == "image/png"
+
+    client.post("/api/auth/logout")
+    _login(client, "other@example.com")
+    hidden = client.get(f"/api/notes/{picture['id']}/images/{saved['images'][0]['id']}")
+    assert hidden.status_code == 404
+
+
 def test_countdowns_count_to_one_date(client: TestClient):
     from datetime import date, timedelta
 
@@ -793,6 +892,7 @@ def test_search_stays_inside_the_account(client: TestClient):
 
     client.post("/api/todos", json={"title": "买菜"})
     client.post("/api/memos", json={"title": "清单", "body": "记得买菜"})
+    client.post("/api/notes", json={"body": "顺便记下买菜"})
     client.post("/api/diaries", json={"mood": "glad", "date": "2026-12-16", "body": "今天去买菜"})
     client.post("/api/guides", json={"title": "买菜路线", "kind": "guide", "place": "楼下"})
     client.post("/api/todos", json={"title": "100%"})
@@ -801,6 +901,7 @@ def test_search_stays_inside_the_account(client: TestClient):
     assert [item["title"] for item in found["todos"]] == ["买菜"]
     assert found["memos"][0]["title"] == "清单"
     assert "买菜" in found["memos"][0]["excerpt"]
+    assert "买菜" in found["notes"][0]["excerpt"]
     assert found["diaries"][0]["date"] == "2026-12-16"
     assert found["guides"][0]["title"] == "买菜路线"
 
@@ -813,6 +914,7 @@ def test_search_stays_inside_the_account(client: TestClient):
     hidden = client.get("/api/search", params={"q": "买菜"}).json()
     assert hidden["todos"] == []
     assert hidden["memos"] == []
+    assert hidden["notes"] == []
     assert hidden["diaries"] == []
     assert hidden["guides"] == []
 
@@ -937,21 +1039,26 @@ def test_recovery_code_resets_the_password(client: TestClient):
 def test_import_restores_export_without_duplicating(client: TestClient):
     _login(client)
     client.post("/api/todos", json={"title": "买菜", "dueDate": "2026-12-16"})
+    client.post("/api/notes", json={"body": "路上想到的"})
     client.post("/api/ledger", json={"kind": "expense", "amount": 1250, "date": "2026-12-16", "category": "餐饮", "note": "午饭"})
     exported = client.get("/api/export").json()
     todo_id = exported["todos"][0]["id"]
+    note_id = exported["notes"][0]["id"]
     assert client.delete(f"/api/todos/{todo_id}").status_code == 200
+    assert client.delete(f"/api/notes/{note_id}").status_code == 200
 
     restored = client.post("/api/import", json=exported)
     assert restored.status_code == 200
-    assert restored.json()["imported"] == 1
+    assert restored.json()["imported"] == 2
     assert restored.json()["skipped"] >= 1
     titles = [item["title"] for item in client.get("/api/todos").json()["todos"]]
     assert titles == ["买菜"]
+    assert client.get("/api/notes").json()["notes"][0]["body"] == "路上想到的"
 
     again = client.post("/api/import", json=exported)
     assert again.json()["imported"] == 0
     assert len(client.get("/api/todos").json()["todos"]) == 1
+    assert len(client.get("/api/notes").json()["notes"]) == 1
 
     found = client.get("/api/search", params={"q": "午饭"}).json()["ledger"]
     assert found[0]["category"] == "餐饮"

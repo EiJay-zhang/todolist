@@ -2,7 +2,7 @@
 
 [中文](README.md)
 
-Personal self-hosted notebook for todos, memos, saved logins, a diary, trip notes, and dates. The UI is **Next.js** (App Router) + **TypeScript** + **Tailwind**. The API is **FastAPI**. Data is in **Postgres**. Deploy with **Docker Compose**.
+Personal self-hosted notebook for todos, memos, casual notes, saved logins, a diary, trip notes, and dates. The UI is **Next.js** (App Router) + **TypeScript** + **Tailwind**. The API is **FastAPI**. Data is in **Postgres**. Deploy with **Docker Compose**.
 
 The browser only talks to Next.js. `/api` is proxied to FastAPI. Sign in with email and password. Each account keeps its own data.
 
@@ -12,12 +12,13 @@ The browser only talks to Next.js. `/api` is proxied to FastAPI. Sign in with em
 | --- | --- | --- |
 | Todos | `/` | The list, plus a month calendar and a timer on the same page. Todos have a due date, time, urgency, and an optional daily, weekly, or monthly repeat. The list also shows today's anniversaries, diary, and spending. `/calendar` and `/timer` redirect here |
 | Memos | `/memo` | Notes with a title and body, and trip notes with places, dates, and stops. `/guides` redirects to the trip notes |
+| Notes | `/notes` | Casual notes, with optional pictures. The title is optional, and newer ones come first. Links in the body can be opened |
 | Vault | `/vault` | Logins for sites and apps. Passwords are encrypted and hidden until revealed |
 | Diary | `/diary` | Entries with a mood and body. Several can share a day. `/mood` redirects here |
 | Ledger | `/ledger` | Income and expenses, a monthly balance, category budgets, and CSV import and export |
 | Days | `/days` | Anniversaries, one-day countdowns, and date spans. Switch with `?section=`. `/anniversary`, `/countdown`, and `/span` redirect here |
 
-The header searches todos, memos, diary entries, guides, saved login names or accounts, the ledger, and days. The account page can export everything and import that JSON back. The file includes saved logins and leaves out the login password. A recovery code resets a forgotten login password. Email, password, and theme color are stored on the account. Directory layout and API routes are in [docs/目录结构.md](docs/目录结构.md). Each deploy is recorded in [docs/更新日志.md](docs/更新日志.md). Both are in Chinese.
+The header searches todos, memos, casual notes, diary entries, guides, saved login names or accounts, the ledger, and days. The account page can export everything and import that JSON back. The file includes saved logins and leaves out the login password. A recovery code resets a forgotten login password. Email, password, and theme color are stored on the account. Directory layout and API routes are in [docs/目录结构.md](docs/目录结构.md). Each deploy is recorded in [docs/更新日志.md](docs/更新日志.md). Both are in Chinese.
 
 ## Requirements
 

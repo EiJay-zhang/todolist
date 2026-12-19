@@ -68,7 +68,7 @@ function ExportSection() {
       <div className="space-y-1">
         <h2 className="text-sm font-medium">备份</h2>
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          下载这个账号的待办、备忘录、日记、攻略、日子、账单和账号密码。文件是 JSON。登录密码不会写进去，记下的账号密码会写进去。导回来时，会补上文件里还没有的记录，已经有的会跳过。
+          下载这个账号的待办、备忘录、随记、日记、攻略、日子、账单和账号密码。文件是 JSON，随记里的图片也会带上。登录密码不会写进去，记下的账号密码会写进去。导回来时，会补上文件里还没有的记录，已经有的会跳过。
         </p>
       </div>
       <div className="flex flex-wrap gap-2">

@@ -6,6 +6,7 @@ import { LogoutButton } from "@/components/logout-button";
 const links = [
   { href: "/", id: "todos", label: "待办" },
   { href: "/memo", id: "memo", label: "备忘录" },
+  { href: "/notes", id: "notes", label: "随记" },
   { href: "/vault", id: "vault", label: "账号密码" },
   { href: "/diary", id: "diary", label: "日记" },
   { href: "/ledger", id: "ledger", label: "记账" },

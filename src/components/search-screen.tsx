@@ -14,6 +14,7 @@ type SearchResponse = {
   query: string;
   todos: { id: string; title: string; done: boolean }[];
   memos: { id: string; title: string; excerpt: string }[];
+  notes?: { id: string; title: string; excerpt: string }[];
   diaries: { id: string; date: string; mood: string; excerpt: string }[];
   guides: { id: string; title: string; kind: GuideKind; place: string }[];
   vault?: { id: string; name: string; account: string }[];
@@ -51,7 +52,7 @@ export function SearchScreen() {
       {q ? (
         <SearchResults q={q} />
       ) : (
-        <p className="mt-4 text-sm leading-6 text-zinc-500">在待办、备忘录、日记、攻略、账号、记账和日子里找。密码不会被搜到。</p>
+        <p className="mt-4 text-sm leading-6 text-zinc-500">在待办、备忘录、随记、日记、攻略、账号、记账和日子里找。密码不会被搜到。</p>
       )}
     </AppFrame>
   );
@@ -116,6 +117,15 @@ function SearchResults({ q }: { q: string }) {
       items: result.data.memos.map((item) => ({
         id: item.id,
         href: `/memo#item-${item.id}`,
+        title: item.title,
+        detail: item.excerpt && item.excerpt !== item.title ? item.excerpt : "",
+      })),
+    },
+    {
+      title: "随记",
+      items: (result.data.notes ?? []).map((item) => ({
+        id: item.id,
+        href: `/notes#item-${item.id}`,
         title: item.title,
         detail: item.excerpt && item.excerpt !== item.title ? item.excerpt : "",
       })),

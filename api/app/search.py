@@ -1,7 +1,7 @@
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
-from app.models import Anniversary, Countdown, Diary, Guide, LedgerEntry, Memo, Span, Todo, VaultEntry
+from app.models import Anniversary, Countdown, Diary, Guide, LedgerEntry, Memo, Note, Span, Todo, VaultEntry
 
 _LIMIT = 30
 
@@ -45,6 +45,11 @@ def search_account(db: Session, user_id: str, query: str) -> dict[str, object]:
     memos = db.scalars(
         select(Memo)
         .where(Memo.userId == user_id, or_(_contains(Memo.title, query), _contains(Memo.body, query)))
+        .limit(_LIMIT)
+    ).all()
+    notes = db.scalars(
+        select(Note)
+        .where(Note.userId == user_id, or_(_contains(Note.title, query), _contains(Note.body, query)))
         .limit(_LIMIT)
     ).all()
     diaries = db.scalars(
@@ -93,6 +98,14 @@ def search_account(db: Session, user_id: str, query: str) -> dict[str, object]:
         "todos": [{"id": row.id, "title": row.title, "done": row.done} for row in todos],
         "memos": [
             {"id": row.id, "title": row.title, "excerpt": _excerpt(row.body or row.title, query)} for row in memos
+        ],
+        "notes": [
+            {
+                "id": row.id,
+                "title": row.title or _excerpt(row.body, query),
+                "excerpt": _excerpt(row.body, query),
+            }
+            for row in notes
         ],
         "diaries": [
             {

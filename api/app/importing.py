@@ -16,10 +16,13 @@ from app.models import (
     LedgerBudget,
     LedgerEntry,
     Memo,
+    Note,
+    NoteImage,
     Span,
     Todo,
     VaultEntry,
 )
+from app.notes import parse_images
 from app.todos import new_id, read_repeat, read_urgency, utcnow
 from app.validators import parse_date, parse_time, read_body, read_place, read_title
 from app.vault import read_account, read_name, read_secret, read_vault_note
@@ -55,6 +58,7 @@ def import_account(db: Session, user_id: str, payload: object) -> dict[str, int]
     groups = (
         "todos",
         "memos",
+        "notes",
         "diaries",
         "guides",
         "anniversaries",
@@ -93,6 +97,8 @@ def _insert(db: Session, user_id: str, key: str, item: dict, now) -> bool:
         return _todo(db, user_id, item, now)
     if key == "memos":
         return _memo(db, user_id, item, now)
+    if key == "notes":
+        return _note(db, user_id, item, now)
     if key == "diaries":
         return _diary(db, user_id, item, now)
     if key == "guides":
@@ -159,6 +165,38 @@ def _memo(db: Session, user_id: str, item: dict, now) -> bool:
             userId=user_id,
         )
     )
+    return True
+
+
+def _note(db: Session, user_id: str, item: dict, now) -> bool:
+    body = read_body(item.get("body"))
+    images = parse_images(item.get("images"), allow_ids=False)
+    if not body and not images:
+        raise ValueError("请填写内容")
+    row_id, exists = _owned_id(db, Note, user_id, item.get("id"))
+    if exists or row_id is None:
+        return False
+    db.add(
+        Note(
+            id=row_id,
+            title=read_title(item.get("title")),
+            body=body,
+            createdAt=now,
+            updatedAt=now,
+            userId=user_id,
+        )
+    )
+    for position, image in enumerate(images):
+        db.add(
+            NoteImage(
+                id=new_id(),
+                noteId=row_id,
+                mime=str(image["mime"]),
+                data=bytes(image["data"]),
+                position=position,
+                createdAt=now,
+            )
+        )
     return True
 
 

@@ -9,6 +9,7 @@ from app.diaries import list_diaries
 from app.guides import list_guides
 from app.ledger import list_budgets, list_entries
 from app.memos import list_memos
+from app.notes import list_notes
 from app.spans import list_spans
 from app.todos import list_todos, utcnow
 from app.vault import list_entries as list_vault_entries
@@ -20,6 +21,7 @@ def export_account(db: Session, user_id: str) -> bytes:
         "exportedAt": utcnow().isoformat(timespec="seconds") + "Z",
         "todos": list_todos(db, user_id),
         "memos": list_memos(db, user_id),
+        "notes": list_notes(db, user_id, include_data=True),
         "diaries": list_diaries(db, user_id),
         "guides": list_guides(db, user_id),
         "anniversaries": list_anniversaries(db, user_id, today),
