@@ -1,7 +1,7 @@
-from sqlalchemy import or_, select
+from sqlalchemy import exists, or_, select
 from sqlalchemy.orm import Session
 
-from app.models import Anniversary, Countdown, Diary, Guide, LedgerEntry, Memo, Note, Span, Todo, VaultEntry
+from app.models import Anniversary, Countdown, Diary, Guide, LedgerEntry, Memo, Note, NoteImage, Span, Todo, VaultEntry
 
 _LIMIT = 30
 
@@ -47,11 +47,12 @@ def search_account(db: Session, user_id: str, query: str) -> dict[str, object]:
         .where(Memo.userId == user_id, or_(_contains(Memo.title, query), _contains(Memo.body, query)))
         .limit(_LIMIT)
     ).all()
-    notes = db.scalars(
-        select(Note)
-        .where(Note.userId == user_id, or_(_contains(Note.title, query), _contains(Note.body, query)))
-        .limit(_LIMIT)
-    ).all()
+    note_match = or_(_contains(Note.title, query), _contains(Note.body, query))
+    folded = query.casefold()
+    if folded in "随记" or folded in "图片":
+        has_image = exists(select(NoteImage.id).where(NoteImage.noteId == Note.id))
+        note_match = or_(note_match, (Note.title == "") & (Note.body == "") & has_image)
+    notes = db.scalars(select(Note).where(Note.userId == user_id, note_match).limit(_LIMIT)).all()
     diaries = db.scalars(
         select(Diary).where(Diary.userId == user_id, _contains(Diary.body, query)).limit(_LIMIT)
     ).all()
@@ -102,8 +103,8 @@ def search_account(db: Session, user_id: str, query: str) -> dict[str, object]:
         "notes": [
             {
                 "id": row.id,
-                "title": row.title or _excerpt(row.body, query),
-                "excerpt": _excerpt(row.body, query),
+                "title": row.title or _excerpt(row.body, query) or "随记",
+                "excerpt": _excerpt(row.body, query) or ("" if row.title else "图片"),
             }
             for row in notes
         ],

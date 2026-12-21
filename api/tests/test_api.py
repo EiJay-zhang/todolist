@@ -909,6 +909,24 @@ def test_search_stays_inside_the_account(client: TestClient):
     assert [item["title"] for item in percent] == ["100%"]
     assert client.get("/api/search", params={"q": "_"}).json()["todos"] == []
 
+    picture = client.post(
+        "/api/notes",
+        json={
+            "body": "",
+            "images": [
+                {
+                    "dataUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+                }
+            ],
+        },
+    ).json()["note"]
+    by_picture = client.get("/api/search", params={"q": "图片"}).json()["notes"]
+    assert [item["id"] for item in by_picture] == [picture["id"]]
+    assert by_picture[0]["title"] == "随记"
+    assert by_picture[0]["excerpt"] == "图片"
+    assert [item["id"] for item in client.get("/api/search", params={"q": "随记"}).json()["notes"]] == [picture["id"]]
+    assert client.get("/api/search", params={"q": "买菜"}).json()["notes"][0]["id"] != picture["id"]
+
     client.post("/api/auth/logout")
     _login(client, "other@example.com")
     hidden = client.get("/api/search", params={"q": "买菜"}).json()
@@ -917,6 +935,7 @@ def test_search_stays_inside_the_account(client: TestClient):
     assert hidden["notes"] == []
     assert hidden["diaries"] == []
     assert hidden["guides"] == []
+    assert client.get("/api/search", params={"q": "图片"}).json()["notes"] == []
 
 
 def test_export_and_budgets(client: TestClient):

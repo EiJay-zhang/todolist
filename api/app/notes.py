@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import Optional
 
 from sqlalchemy import delete, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, load_only
 
 from app.models import Note, NoteImage
 from app.todos import new_id, utcnow
@@ -96,12 +96,21 @@ def _image_payload(row: NoteImage, *, include_data: bool) -> dict[str, object]:
     return payload
 
 
-def _grouped(db: Session, note_ids: list[str]) -> dict[str, list[NoteImage]]:
+def _grouped(db: Session, note_ids: list[str], *, include_data: bool = False) -> dict[str, list[NoteImage]]:
     if not note_ids:
         return {}
-    rows = db.scalars(
-        select(NoteImage).where(NoteImage.noteId.in_(note_ids)).order_by(NoteImage.position, NoteImage.createdAt)
-    ).all()
+    query = select(NoteImage).where(NoteImage.noteId.in_(note_ids)).order_by(NoteImage.position, NoteImage.createdAt)
+    if not include_data:
+        query = query.options(
+            load_only(
+                NoteImage.id,
+                NoteImage.noteId,
+                NoteImage.mime,
+                NoteImage.position,
+                NoteImage.createdAt,
+            )
+        )
+    rows = db.scalars(query).all()
     grouped: dict[str, list[NoteImage]] = {}
     for row in rows:
         grouped.setdefault(row.noteId, []).append(row)
@@ -122,7 +131,7 @@ def list_notes(db: Session, user_id: str, *, include_data: bool = False) -> list
     rows = db.scalars(
         select(Note).where(Note.userId == user_id).order_by(Note.updatedAt.desc(), Note.createdAt.desc())
     ).all()
-    grouped = _grouped(db, [row.id for row in rows])
+    grouped = _grouped(db, [row.id for row in rows], include_data=include_data)
     return [present_note(row, grouped.get(row.id, []), include_data=include_data) for row in rows]
 
 
