@@ -1,12 +1,12 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { errorMessage } from "@/lib/client-api";
 import {
-  NOTE_IMAGE_LIMIT,
+  appendNoteImages,
+  noteFilesFromClipboard,
   noteHeading,
   noteImagePayload,
-  readNoteFile,
   splitNoteLinks,
   type NoteDraftImage,
   type NoteImage,
@@ -82,43 +82,68 @@ export function NoteImagePicker({
   onChange: (next: NoteDraftImage[]) => void;
   onError: (message: string | null) => void;
 }) {
-  async function onFiles(files: FileList | null) {
-    if (!files || files.length === 0) {
-      return;
-    }
-    onError(null);
-    const room = NOTE_IMAGE_LIMIT - drafts.length;
-    if (room <= 0) {
-      onError("最多 6 张图片");
-      return;
-    }
-    try {
-      const added = await Promise.all(Array.from(files).slice(0, room).map((file) => readNoteFile(file)));
-      onChange([...drafts, ...added]);
-      if (files.length > room) {
-        onError("最多 6 张图片");
+  const rootRef = useRef<HTMLDivElement>(null);
+  const readingRef = useRef(false);
+  const [reading, setReading] = useState(false);
+
+  const addFiles = useCallback(
+    async (files: File[]) => {
+      if (files.length === 0 || readingRef.current) {
+        return;
       }
-    } catch (caught) {
-      onError(errorMessage(caught));
+      readingRef.current = true;
+      setReading(true);
+      onError(null);
+      try {
+        const result = await appendNoteImages(drafts, files);
+        onChange(result.next);
+        if (result.error) {
+          onError(result.error);
+        }
+      } catch (caught) {
+        onError(errorMessage(caught));
+      } finally {
+        readingRef.current = false;
+        setReading(false);
+      }
+    },
+    [drafts, onChange, onError],
+  );
+
+  useEffect(() => {
+    const form = rootRef.current?.closest("form");
+    if (!form) {
+      return;
     }
-  }
+    function onPaste(event: ClipboardEvent) {
+      const files = noteFilesFromClipboard(event.clipboardData);
+      if (files.length === 0) {
+        return;
+      }
+      event.preventDefault();
+      void addFiles(files);
+    }
+    form.addEventListener("paste", onPaste);
+    return () => form.removeEventListener("paste", onPaste);
+  }, [addFiles]);
 
   return (
-    <div>
-      <label htmlFor={inputId} className="inline-flex cursor-pointer text-sm text-zinc-600 dark:text-zinc-400">
-        添加图片
+    <div ref={rootRef}>
+      <label className="relative inline-flex min-h-11 cursor-pointer items-center rounded-xl border border-zinc-200 bg-white/90 px-4 py-2 text-sm text-zinc-700 shadow-sm dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200">
+        {reading ? "正在处理图片…" : "上传图片"}
+        <input
+          id={inputId}
+          type="file"
+          accept="image/*"
+          multiple
+          disabled={reading}
+          className="absolute inset-0 cursor-pointer text-base opacity-0 disabled:cursor-default"
+          onChange={(event) => {
+            void addFiles(Array.from(event.currentTarget.files ?? []));
+            event.currentTarget.value = "";
+          }}
+        />
       </label>
-      <input
-        id={inputId}
-        type="file"
-        accept="image/jpeg,image/png,image/gif,image/webp"
-        multiple
-        className="sr-only"
-        onChange={(event) => {
-          void onFiles(event.currentTarget.files);
-          event.currentTarget.value = "";
-        }}
-      />
       {drafts.length > 0 ? (
         <ul className="mt-2 grid grid-cols-2 gap-2">
           {drafts.map((image) => (

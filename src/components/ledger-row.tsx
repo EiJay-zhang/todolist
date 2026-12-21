@@ -138,7 +138,9 @@ export function LedgerRow({
             <span className="truncate text-sm font-medium">
               {kindLabel(kind)} · {category}
             </span>
-            <span className="shrink-0 tabular-nums text-sm">{kind === "expense" ? "-" : "+"}{formatYuan(amount)}</span>
+            <span className="shrink-0 tabular-nums text-sm font-medium">
+              {kind === "expense" ? "−" : "+"}{formatYuan(amount)}
+            </span>
           </span>
           <span className="mt-1 block text-xs text-zinc-500">{formatDayLabel(date)}</span>
           {note ? <span className="mt-1 block text-sm text-zinc-600 dark:text-zinc-400">{note}</span> : null}
@@ -236,19 +238,21 @@ function LedgerEdit({
           value={draftCategory}
           maxLength={40}
           aria-label="分类"
-          placeholder="分类"
+          placeholder="其他分类"
           onChange={(event) => setDraftCategory(event.target.value)}
           className={fieldClass}
         />
-        <input
-          name="amount"
-          defaultValue={formatYuan(amount)}
-          inputMode="decimal"
-          required
-          aria-label="金额"
-          className={fieldClass}
-        />
-        <input name="date" type="date" required defaultValue={date} aria-label="日期" className={dateClass} />
+        <div className="grid gap-2 sm:grid-cols-2">
+          <input
+            name="amount"
+            defaultValue={formatYuan(amount)}
+            inputMode="decimal"
+            required
+            aria-label="金额"
+            className={fieldClass}
+          />
+          <input name="date" type="date" required defaultValue={date} aria-label="日期" className={`${dateClass} w-full`} />
+        </div>
         <input name="note" defaultValue={note} maxLength={200} aria-label="备注" placeholder="备注" className={fieldClass} />
         <div className="flex gap-3">
           <button type="submit" disabled={pending} className="text-sm">

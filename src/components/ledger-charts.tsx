@@ -112,7 +112,7 @@ export function LedgerCharts({ entries, month }: { entries: LedgerEntry[]; month
 
   return (
     <section
-      className="mb-6 space-y-5 rounded-2xl border border-zinc-200 bg-white/60 px-4 py-4 dark:border-zinc-800 dark:bg-zinc-950/40"
+      className="mb-5 space-y-4 rounded-2xl border border-zinc-200 bg-white/60 px-4 py-4 dark:border-zinc-800 dark:bg-zinc-950/40"
       aria-label="账单图表"
     >
       <div className="flex items-center justify-between gap-3">
@@ -147,8 +147,8 @@ function CategoryPie({ categories, label }: { categories: [string, number][]; la
   const parts = pieParts(categories);
   const summary = parts.map((part) => `${part.category} ${percentLabel(part.share)} ${formatYuan(part.amount)}`).join("，");
   return (
-    <div className="flex items-center gap-5">
-      <svg className="size-28 shrink-0" viewBox="0 0 100 100" role="img" aria-label={`${label}饼图：${summary}`}>
+    <div className="flex items-center gap-4 sm:gap-6">
+      <svg className="size-32 shrink-0" viewBox="0 0 100 100" role="img" aria-label={`${label}饼图：${summary}`}>
         {parts.length === 1 ? (
           <circle cx="50" cy="50" r="46" fill={parts[0].color}>
             <title>{`${parts[0].category} ${percentLabel(parts[0].share)} ${formatYuan(parts[0].amount)}`}</title>
@@ -180,7 +180,7 @@ function CategoryPie({ categories, label }: { categories: [string, number][]; la
       </svg>
       <ul className="min-w-0 flex-1 space-y-1.5">
         {parts.map((part, index) => (
-          <li key={`${part.category}-${index}`} className="flex items-center gap-2 text-xs">
+          <li key={`${part.category}-${index}`} className="flex items-center gap-2 text-sm">
             <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: part.color }} />
             <span className="truncate">{part.category}</span>
             <span className="ml-auto shrink-0 tabular-nums text-zinc-500">
@@ -210,20 +210,23 @@ function DayBars({
     <div>
       <h2 className="mb-2 text-sm font-medium">每日{label}</h2>
       <div role="img" aria-label={`每日${label}`}>
-        <div className="flex h-20 items-end gap-px">
+        <div className="flex h-24 items-end gap-1">
           {amounts.map((amount, index) => (
-            <div key={index} className="flex h-full flex-1 items-end" title={`${index + 1}日 ${formatYuan(amount)}`}>
-              <div
-                className={`w-full rounded-t-sm ${amount > 0 ? "bg-zinc-800 dark:bg-zinc-100" : "bg-zinc-200 dark:bg-zinc-800"}`}
-                style={{ height: barHeight(amount, peak) }}
-              />
+            <div
+              key={index}
+              className="flex h-full flex-1 items-end rounded-sm bg-zinc-100/80 dark:bg-zinc-900"
+              title={`${index + 1}日 ${formatYuan(amount)}`}
+            >
+              {amount > 0 ? (
+                <div className="w-full rounded-sm bg-zinc-800 dark:bg-zinc-100" style={{ height: barHeight(amount, peak) }} />
+              ) : null}
             </div>
           ))}
         </div>
-        <div className="mt-1 flex justify-between text-[10px] text-zinc-500">
-          <span>1</span>
-          <span>{Math.ceil(amounts.length / 2)}</span>
-          <span>{amounts.length}</span>
+        <div className="mt-1.5 flex justify-between text-[10px] text-zinc-500">
+          <span>1日</span>
+          <span>{Math.ceil(amounts.length / 2)}日</span>
+          <span>{amounts.length}日</span>
         </div>
       </div>
     </div>
@@ -239,10 +242,10 @@ function MonthBars({ entries, kind, label }: { entries: LedgerEntry[]; kind: Led
       <div className="flex items-end gap-2 overflow-x-auto" role="img" aria-label={`各月${label}`}>
         {amounts.map(([key, amount]) => (
           <div key={key} className="flex w-8 shrink-0 flex-col items-center" title={`${key} ${formatYuan(amount)}`}>
-            <div className="flex h-20 w-full items-end">
-              <div className="w-full rounded-t-sm bg-zinc-800 dark:bg-zinc-100" style={{ height: barHeight(amount, peak) }} />
+            <div className="flex h-24 w-full items-end rounded-sm bg-zinc-100/80 px-1 dark:bg-zinc-900">
+              <div className="w-full rounded-sm bg-zinc-800 dark:bg-zinc-100" style={{ height: barHeight(amount, peak) }} />
             </div>
-            <span className="mt-1 text-[10px] text-zinc-500">{Number(key.slice(5))}月</span>
+            <span className="mt-1.5 text-[10px] text-zinc-500">{Number(key.slice(5))}月</span>
           </div>
         ))}
       </div>

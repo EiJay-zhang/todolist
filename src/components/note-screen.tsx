@@ -95,7 +95,7 @@ function NoteList() {
   return (
     <>
       <ScrollToHash ready />
-      <p className="mb-4 text-sm text-zinc-500">随手写下的内容，也可以放图片。标题可以空着，按写下的时间排。</p>
+      <p className="mb-4 text-sm text-zinc-500">随手写下的内容，也可以上传图片。标题可以空着，按写下的时间排。</p>
       <form onSubmit={(event) => void onSubmit(event)} className="flex flex-col gap-2">
         <label htmlFor="note-title" className="sr-only">
           标题

@@ -12,7 +12,7 @@ The browser only talks to Next.js. `/api` is proxied to FastAPI. Sign in with em
 | --- | --- | --- |
 | Todos | `/` | The list, plus a month calendar and a timer on the same page. Todos have a due date, time, urgency, and an optional daily, weekly, or monthly repeat. The list also shows today's anniversaries, diary, and spending. `/calendar` and `/timer` redirect here |
 | Memos | `/memo` | Notes with a title and body, and trip notes with places, dates, and stops. `/guides` redirects to the trip notes |
-| Notes | `/notes` | Casual notes, with optional pictures. The title is optional, and newer ones come first. Links in the body can be opened |
+| Notes | `/notes` | Casual notes. Pictures can be uploaded. The title is optional, and newer ones come first. Links in the body can be opened |
 | Vault | `/vault` | Logins for sites and apps. Passwords are encrypted and hidden until revealed |
 | Diary | `/diary` | Entries with a mood and body. Several can share a day. `/mood` redirects here |
 | Ledger | `/ledger` | Income and expenses, a monthly balance, category budgets, and CSV import and export |

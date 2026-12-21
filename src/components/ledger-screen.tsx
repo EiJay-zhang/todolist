@@ -24,6 +24,14 @@ const fieldClass =
 const dateClass =
   "rounded-xl border border-zinc-200 bg-white/90 px-3 py-2 text-sm text-zinc-950 shadow-sm outline-none transition focus:border-zinc-400 focus:ring-4 focus:ring-zinc-200/80 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-50 dark:focus:ring-zinc-800";
 
+const quietButtonClass =
+  "rounded-full border border-zinc-200 bg-white/80 px-3 py-1.5 text-sm text-zinc-700 shadow-sm transition hover:bg-white disabled:opacity-60 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300";
+
+const primaryButtonClass =
+  "shrink-0 whitespace-nowrap rounded-xl bg-zinc-950 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-zinc-800 disabled:opacity-60 dark:bg-zinc-50 dark:text-zinc-950 dark:hover:bg-white";
+
+const panelClass = "rounded-2xl border border-zinc-200 bg-white/60 dark:border-zinc-800 dark:bg-zinc-950/40";
+
 function ledgerPath(month: MonthChoice) {
   return month === "all" ? "/api/ledger" : `/api/ledger?month=${month}`;
 }
@@ -198,26 +206,36 @@ function LedgerBook({
     <AppFrame email={email} title="记账" active="ledger">
       <ScrollToHash ready />
       <p className="mb-4 text-sm text-zinc-500">记下收入和支出，也可以给分类设每月预算。可以导入表格，也可以把当前账单导出。</p>
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-        <div className="flex items-end gap-2">
-          <label className="flex flex-col gap-1 text-xs text-zinc-500">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <label className="sr-only" htmlFor="ledger-month">
             月份
-            <input
-              type="month"
-              value={month === "all" ? "" : month}
-              onChange={(event) => onMonth(event.target.value || "all")}
-              className={dateClass}
-            />
           </label>
-          <button type="button" onClick={() => onMonth("all")} className="pb-2 text-sm text-zinc-500">
+          <input
+            id="ledger-month"
+            type="month"
+            value={month === "all" ? "" : month}
+            onChange={(event) => onMonth(event.target.value || "all")}
+            className={dateClass}
+          />
+          <button
+            type="button"
+            onClick={() => onMonth("all")}
+            aria-pressed={month === "all"}
+            className={
+              month === "all"
+                ? "rounded-full bg-zinc-950 px-3 py-1.5 text-sm font-medium text-white shadow-sm dark:bg-zinc-50 dark:text-zinc-950"
+                : quietButtonClass
+            }
+          >
             全部
           </button>
         </div>
-        <div className="flex gap-3 text-sm">
-          <button type="button" onClick={() => fileRef.current?.click()} disabled={pending} className="text-zinc-600 dark:text-zinc-400">
+        <div className="flex gap-2">
+          <button type="button" onClick={() => fileRef.current?.click()} disabled={pending} className={quietButtonClass}>
             导入
           </button>
-          <button type="button" onClick={() => void onExport()} className="text-zinc-600 dark:text-zinc-400">
+          <button type="button" onClick={() => void onExport()} className={quietButtonClass}>
             导出
           </button>
           <input
@@ -235,19 +253,10 @@ function LedgerBook({
           />
         </div>
       </div>
-      <dl className="mb-6 grid grid-cols-3 gap-2 text-sm">
-        <div>
-          <dt className="text-xs text-zinc-500">收入</dt>
-          <dd className="tabular-nums">{formatYuan(income)}</dd>
-        </div>
-        <div>
-          <dt className="text-xs text-zinc-500">支出</dt>
-          <dd className="tabular-nums">{formatYuan(expense)}</dd>
-        </div>
-        <div>
-          <dt className="text-xs text-zinc-500">结余</dt>
-          <dd className="tabular-nums">{balance < 0 ? "-" : ""}{formatYuan(balance)}</dd>
-        </div>
+      <dl className="mb-5 grid grid-cols-3 gap-2">
+        <SummaryCell label="收入" value={formatYuan(income)} />
+        <SummaryCell label="支出" value={formatYuan(expense)} />
+        <SummaryCell label="结余" value={`${balance < 0 ? "-" : ""}${formatYuan(balance)}`} negative={balance < 0} />
       </dl>
       <LedgerCharts entries={entries.data.entries} month={month} />
       <BudgetPanel
@@ -270,7 +279,8 @@ function LedgerBook({
           })
         }
       />
-      <form onSubmit={(event) => void onSubmit(event)} className="flex flex-col gap-3">
+      <form onSubmit={(event) => void onSubmit(event)} className={`${panelClass} flex flex-col gap-3 p-4`}>
+        <h2 className="text-sm font-medium">记一笔</h2>
         <KindToggle
           value={kind}
           onChange={(next) => {
@@ -288,40 +298,36 @@ function LedgerBook({
           extra={customCategories(kind, knownCategories, budgets.data?.budgets ?? [])}
           onChange={setCategory}
         />
-        <label className="flex flex-col gap-1 text-xs text-zinc-500">
-          分类
-          <input
-            value={category}
-            maxLength={40}
-            placeholder="分类"
-            onChange={(event) => setCategory(event.target.value)}
-            className={fieldClass}
-          />
-        </label>
-        <label className="flex flex-col gap-1 text-xs text-zinc-500">
-          金额
-          <input
-            value={amount}
-            inputMode="decimal"
-            placeholder="0.00"
-            onChange={(event) => setAmount(event.target.value)}
-            className={fieldClass}
-          />
-        </label>
-        <label className="flex flex-col gap-1 text-xs text-zinc-500">
-          日期
-          <input type="date" required value={date} onChange={(event) => setDate(event.target.value)} className={dateClass} />
-        </label>
+        <input
+          value={category}
+          maxLength={40}
+          placeholder="其他分类"
+          aria-label="分类"
+          onChange={(event) => setCategory(event.target.value)}
+          className={fieldClass}
+        />
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="flex flex-col gap-1 text-xs text-zinc-500">
+            金额
+            <input
+              value={amount}
+              inputMode="decimal"
+              placeholder="0.00"
+              onChange={(event) => setAmount(event.target.value)}
+              className={fieldClass}
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-xs text-zinc-500">
+            日期
+            <input type="date" required value={date} onChange={(event) => setDate(event.target.value)} className={`${dateClass} w-full`} />
+          </label>
+        </div>
         <label className="flex flex-col gap-1 text-xs text-zinc-500">
           备注
           <input value={note} maxLength={200} placeholder="备注" onChange={(event) => setNote(event.target.value)} className={fieldClass} />
         </label>
         <div>
-          <button
-            type="submit"
-            disabled={pending}
-            className="rounded-xl bg-zinc-950 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-zinc-800 disabled:opacity-60 dark:bg-zinc-50 dark:text-zinc-950 dark:hover:bg-white"
-          >
+          <button type="submit" disabled={pending} className={primaryButtonClass}>
             记下
           </button>
         </div>
@@ -331,7 +337,7 @@ function LedgerBook({
       {entries.data.entries.length === 0 ? (
         <p className="mt-8 text-sm text-zinc-500">{month === "all" ? "还没有账单。" : "这个月还没有账单。"}</p>
       ) : (
-        <ul className="mt-8 overflow-hidden rounded-2xl border border-zinc-200 bg-white/60 px-4 dark:border-zinc-800 dark:bg-zinc-950/40">
+        <ul className={`${panelClass} mt-8 overflow-hidden px-4`}>
           {entries.data.entries.map((item) => (
             <LedgerRow
               key={item.id}
@@ -362,9 +368,26 @@ function LedgerBook({
   );
 }
 
+function SummaryCell({ label, value, negative = false }: { label: string; value: string; negative?: boolean }) {
+  return (
+    <div className={`${panelClass} px-3 py-3`}>
+      <dt className="text-xs text-zinc-500">{label}</dt>
+      <dd className={`mt-1 text-base font-medium tabular-nums tracking-tight sm:text-lg ${negative ? "text-rose-700 dark:text-rose-400" : ""}`}>
+        {value}
+      </dd>
+    </div>
+  );
+}
+
 function customCategories(kind: LedgerKind, categories: string[], budgets: Budget[]) {
-  const known = new Set<string>([...categories, ...budgets.map((item) => item.category)]);
-  return [...known].filter((item) => !categoriesFor(kind).includes(item));
+  const opposite = new Set(categoriesFor(kind === "income" ? "expense" : "income"));
+  const known = new Set<string>(categories);
+  if (kind === "expense") {
+    for (const item of budgets) {
+      known.add(item.category);
+    }
+  }
+  return [...known].filter((item) => item && !categoriesFor(kind).includes(item) && !opposite.has(item));
 }
 
 function BudgetPanel({
@@ -415,36 +438,51 @@ function BudgetPanel({
   }
 
   return (
-    <section className="mb-8 space-y-3" aria-label="月预算">
-      <h2 className="text-sm font-medium text-zinc-500">{month === "all" ? "本月预算" : "这个月的预算"}</h2>
+    <section className={`${panelClass} mb-5 space-y-3 p-4`} aria-label="月预算">
+      <h2 className="text-sm font-medium">{month === "all" ? "本月预算" : "这个月的预算"}</h2>
       {budgets.length === 0 ? <p className="text-sm text-zinc-500">还没有预算。设一个分类，就能看到这个月还剩多少。</p> : null}
       {budgets.length > 0 ? (
-        <ul className="space-y-2 text-sm">
+        <ul className="space-y-3">
           {budgets.map((item) => {
             const used = spent.get(item.category) ?? 0;
             const left = item.amount - used;
+            const ratio = item.amount > 0 ? Math.min(100, Math.round((used / item.amount) * 100)) : 0;
             return (
-              <li key={item.id} className="flex items-baseline justify-between gap-3">
-                <span>
-                  {item.category} · 预算 {formatYuan(item.amount)} · {left < 0 ? `超出 ${formatYuan(-left)}` : `还剩 ${formatYuan(left)}`}
-                </span>
-                <button
-                  type="button"
-                  className="text-zinc-500 hover:text-rose-700"
-                  onClick={() => {
-                    if (window.confirm(`删除${item.category}的预算？`)) {
-                      void onDelete(item.id);
-                    }
-                  }}
-                >
-                  删除
-                </button>
+              <li key={item.id}>
+                <div className="flex items-baseline justify-between gap-3 text-sm">
+                  <span className="min-w-0 truncate">
+                    {item.category}
+                    <span className="text-zinc-500"> · 预算 {formatYuan(item.amount)}</span>
+                  </span>
+                  <span className={`shrink-0 tabular-nums ${left < 0 ? "text-rose-700 dark:text-rose-400" : "text-zinc-600 dark:text-zinc-400"}`}>
+                    {left < 0 ? `超出 ${formatYuan(-left)}` : `还剩 ${formatYuan(left)}`}
+                  </span>
+                </div>
+                <div className="mt-2 flex items-center gap-3">
+                  <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-zinc-200/80 dark:bg-zinc-800">
+                    <div
+                      className={`h-full rounded-full ${left < 0 ? "bg-rose-700 dark:bg-rose-400" : "bg-zinc-800 dark:bg-zinc-200"}`}
+                      style={{ width: `${ratio}%` }}
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    className="shrink-0 text-sm text-zinc-500 hover:text-rose-700"
+                    onClick={() => {
+                      if (window.confirm(`删除${item.category}的预算？`)) {
+                        void onDelete(item.id);
+                      }
+                    }}
+                  >
+                    删除
+                  </button>
+                </div>
               </li>
             );
           })}
         </ul>
       ) : null}
-      <form onSubmit={(event) => void onSubmit(event)} className="flex flex-col gap-2 sm:flex-row">
+      <form onSubmit={(event) => void onSubmit(event)} className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
         <input
           value={category}
           maxLength={40}
@@ -461,11 +499,7 @@ function BudgetPanel({
           onChange={(event) => setAmount(event.target.value)}
           className={fieldClass}
         />
-        <button
-          type="submit"
-          disabled={pending}
-          className="rounded-xl bg-zinc-950 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-zinc-800 disabled:opacity-60 dark:bg-zinc-50 dark:text-zinc-950 dark:hover:bg-white"
-        >
+        <button type="submit" disabled={pending} className={primaryButtonClass}>
           设预算
         </button>
       </form>
