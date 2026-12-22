@@ -18,6 +18,7 @@ class User(Base):
     email: Mapped[str] = mapped_column(String, unique=True)
     passwordHash: Mapped[str] = mapped_column(String)
     recoveryHash: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    wechatOpenId: Mapped[Optional[str]] = mapped_column(String, unique=True, nullable=True)
     theme: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     timer: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     createdAt: Mapped[datetime] = mapped_column(DateTime, nullable=False)

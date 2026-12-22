@@ -20,7 +20,7 @@ def client(tmp_path, monkeypatch):
 def test_setup_login_todos_and_anniversaries(client: TestClient):
     session = client.get("/api/auth/session")
     assert session.status_code == 200
-    assert session.json() == {"email": None, "hasAccount": False}
+    assert session.json() == {"email": None, "hasAccount": False, "wechatBound": False}
     assert session.headers["cache-control"] == "no-store"
 
     blocked = client.get("/api/todos")
@@ -1102,3 +1102,73 @@ def test_editing_a_repeat_changes_the_next_one_and_can_stop(client: TestClient):
     assert stopped.json()["todo"]["repeat"] == "none"
     client.patch(f"/api/todos/{following[0]['id']}", json={"done": True})
     assert [todo for todo in client.get("/api/todos").json()["todos"] if not todo["done"]] == []
+
+
+def test_bearer_token_logs_in_without_cookie(client: TestClient):
+    created = client.post(
+        "/api/auth/setup",
+        json={"email": "me@example.com", "password": "password1", "confirm": "password1"},
+    )
+    token = created.json()["token"]
+    assert token
+    client.post("/api/auth/logout")
+    blocked = client.get("/api/todos")
+    assert blocked.status_code == 401
+
+    listed = client.get("/api/todos", headers={"Authorization": f"Bearer {token}"})
+    assert listed.status_code == 200
+    session = client.get("/api/auth/session", headers={"Authorization": f"Bearer {token}"})
+    assert session.json()["email"] == "me@example.com"
+    assert session.json()["wechatBound"] is False
+
+
+def test_wechat_login_bind_and_miniprogram_search(client: TestClient, monkeypatch):
+    monkeypatch.setattr("app.wechat.exchange_code", lambda code: f"openid-{code}")
+
+    missing = client.post("/api/auth/wechat", json={"code": "fresh"})
+    assert missing.status_code == 200
+    assert missing.json() == {"ok": False, "needBind": True}
+
+    created = client.post(
+        "/api/auth/wechat/setup",
+        json={
+            "code": "fresh",
+            "email": "wx@example.com",
+            "password": "password1",
+            "confirm": "password1",
+        },
+    )
+    assert created.status_code == 201
+    token = created.json()["token"]
+    assert created.json()["email"] == "wx@example.com"
+    client.post("/api/auth/logout")
+
+    logged = client.post("/api/auth/wechat", json={"code": "fresh"})
+    assert logged.status_code == 200
+    assert logged.json()["ok"] is True
+    assert logged.json()["email"] == "wx@example.com"
+
+    client.post("/api/auth/logout")
+    client.post(
+        "/api/auth/setup",
+        json={"email": "web@example.com", "password": "password1", "confirm": "password1"},
+    )
+    bound = client.post("/api/auth/wechat/bind", json={"code": "other", "email": "web@example.com", "password": "password1"})
+    assert bound.status_code == 200
+    session = client.get("/api/auth/session")
+    assert session.json()["wechatBound"] is True
+
+    client.post("/api/vault", json={"name": "邮箱", "account": "web@example.com", "password": "secret"})
+    web_found = client.get("/api/search", params={"q": "邮箱"}).json()["vault"]
+    assert web_found[0]["name"] == "邮箱"
+    mini_found = client.get(
+        "/api/search",
+        params={"q": "邮箱"},
+        headers={"X-Client": "miniprogram"},
+    ).json()
+    assert mini_found["vault"] == []
+
+    client.post("/api/auth/logout")
+    again = client.get("/api/todos", headers={"Authorization": f"Bearer {token}"})
+    assert again.status_code == 200
+

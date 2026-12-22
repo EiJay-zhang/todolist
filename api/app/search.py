@@ -38,7 +38,7 @@ def _excerpt(text: str, query: str, limit: int = 80) -> str:
     return snippet
 
 
-def search_account(db: Session, user_id: str, query: str) -> dict[str, object]:
+def search_account(db: Session, user_id: str, query: str, *, include_vault: bool = True) -> dict[str, object]:
     todos = db.scalars(
         select(Todo).where(Todo.userId == user_id, _contains(Todo.title, query)).limit(_LIMIT)
     ).all()
@@ -56,14 +56,16 @@ def search_account(db: Session, user_id: str, query: str) -> dict[str, object]:
     diaries = db.scalars(
         select(Diary).where(Diary.userId == user_id, _contains(Diary.body, query)).limit(_LIMIT)
     ).all()
-    vault = db.scalars(
-        select(VaultEntry)
-        .where(
-            VaultEntry.userId == user_id,
-            or_(_contains(VaultEntry.name, query), _contains(VaultEntry.account, query)),
-        )
-        .limit(_LIMIT)
-    ).all()
+    vault = []
+    if include_vault:
+        vault = db.scalars(
+            select(VaultEntry)
+            .where(
+                VaultEntry.userId == user_id,
+                or_(_contains(VaultEntry.name, query), _contains(VaultEntry.account, query)),
+            )
+            .limit(_LIMIT)
+        ).all()
     guides = db.scalars(
         select(Guide)
         .where(

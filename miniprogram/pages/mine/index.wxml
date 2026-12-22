@@ -1,0 +1,29 @@
+<view class="page">
+  <view class="title">我的</view>
+  <view class="card">
+    <view>{{email}}</view>
+    <view class="muted">{{wechatBound ? "已绑定微信" : "还没绑定微信"}}</view>
+  </view>
+  <view class="card">
+    <input class="field" placeholder="新邮箱" value="{{nextEmail}}" bindinput="onEmail" />
+    <input class="field" password placeholder="当前密码" value="{{emailPassword}}" bindinput="onEmailPassword" />
+    <view class="btn ghost" bindtap="changeEmail">修改邮箱</view>
+  </view>
+  <view class="card">
+    <input class="field" password placeholder="当前密码" value="{{current}}" bindinput="onCurrent" />
+    <input class="field" password placeholder="新密码" value="{{password}}" bindinput="onPassword" />
+    <input class="field" password placeholder="再写一次新密码" value="{{confirm}}" bindinput="onConfirm" />
+    <view class="btn ghost" bindtap="changePassword">修改密码</view>
+  </view>
+  <view class="card">
+    <input class="field" password placeholder="当前密码，用来生成恢复码" value="{{recoveryPassword}}" bindinput="onRecoveryPassword" />
+    <view class="btn ghost" bindtap="makeRecovery">生成恢复码</view>
+    <view wx:if="{{recoveryCode}}" style="margin-top: 12rpx;">{{recoveryCode}}</view>
+  </view>
+  <view class="btn ghost" bindtap="bindWechat">绑定当前微信</view>
+  <view class="btn ghost" style="margin-top: 16rpx;" bindtap="goTheme">主题颜色</view>
+  <view class="muted" style="margin: 20rpx 0;">完整导出请到网站账号页。</view>
+  <view wx:if="{{error}}" class="error">{{error}}</view>
+  <view wx:if="{{message}}" class="muted">{{message}}</view>
+  <view class="btn danger" style="margin-top: 20rpx;" bindtap="logout">退出</view>
+</view>

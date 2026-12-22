@@ -55,6 +55,15 @@ from app.security import (
     set_session_cookie,
     setup_account,
 )
+from app.session import encrypt_session
+from app.wechat import (
+    read_code,
+    read_wechat_credentials,
+    wechat_attach,
+    wechat_bind,
+    wechat_login,
+    wechat_setup,
+)
 from app.vault import (
     create_entry as create_vault_entry,
     delete_entry as delete_vault_entry,
@@ -93,6 +102,14 @@ def _valid_id(value: str) -> bool:
     return len(value) <= 64 and _ID.fullmatch(value) is not None
 
 
+def _auth_ok(response: Response, user_id: str, extra: Optional[dict] = None) -> dict:
+    set_session_cookie(response, user_id)
+    payload = {"ok": True, "token": encrypt_session(user_id)}
+    if extra:
+        payload.update(extra)
+    return payload
+
+
 @router.get("/auth/session")
 def read_session(request: Request, db: Session = Depends(get_db)):
     return session_payload(db, current_user(request, db))
@@ -107,17 +124,15 @@ async def setup(request: Request, response: Response, db: Session = Depends(get_
         read_password(body.get("password")),
         read_password(body.get("confirm")),
     )
-    set_session_cookie(response, user.id)
     response.status_code = 201
-    return {"ok": True, "recoveryCode": code}
+    return _auth_ok(response, user.id, {"recoveryCode": code})
 
 
 @router.post("/auth/login")
 async def login(request: Request, response: Response, db: Session = Depends(get_db)):
     body = await json_object(request)
     user = login_account(db, normalize_email(body.get("email")), read_password(body.get("password")))
-    set_session_cookie(response, user.id)
-    return {"ok": True}
+    return _auth_ok(response, user.id)
 
 
 @router.post("/auth/recover")
@@ -130,8 +145,41 @@ async def recover(request: Request, response: Response, db: Session = Depends(ge
         read_password(body.get("password")),
         read_password(body.get("confirm")),
     )
-    set_session_cookie(response, user.id)
-    return {"ok": True, "recoveryCode": code}
+    return _auth_ok(response, user.id, {"recoveryCode": code})
+
+
+@router.post("/auth/wechat")
+async def wechat_auth(request: Request, response: Response, db: Session = Depends(get_db)):
+    body = await json_object(request)
+    user = wechat_login(db, read_code(body.get("code")))
+    if user is None:
+        return {"ok": False, "needBind": True}
+    return _auth_ok(response, user.id, {"email": user.email})
+
+
+@router.post("/auth/wechat/bind")
+async def wechat_bind_account(request: Request, response: Response, db: Session = Depends(get_db)):
+    body = await json_object(request)
+    code, email, password = read_wechat_credentials(body)
+    user = wechat_bind(db, code, email, password)
+    return _auth_ok(response, user.id, {"email": user.email})
+
+
+@router.post("/auth/wechat/setup")
+async def wechat_setup_account(request: Request, response: Response, db: Session = Depends(get_db)):
+    body = await json_object(request)
+    code, email, password = read_wechat_credentials(body)
+    user, recovery = wechat_setup(db, code, email, password, read_password(body.get("confirm")))
+    response.status_code = 201
+    return _auth_ok(response, user.id, {"email": user.email, "recoveryCode": recovery})
+
+
+@router.post("/auth/wechat/attach")
+async def wechat_attach_account(request: Request, db: Session = Depends(get_db)):
+    user = require_user(request, db)
+    body = await json_object(request)
+    updated = wechat_attach(db, user, read_code(body.get("code")))
+    return {"ok": True, "wechatBound": bool(updated.wechatOpenId)}
 
 
 @router.post("/auth/recovery")
@@ -207,7 +255,8 @@ def search(request: Request, q: str = Query(default=""), db: Session = Depends(g
         query = read_query(q)
     except ValueError as exc:
         raise ApiError(str(exc), 400) from None
-    return search_account(db, user.id, query)
+    include_vault = (request.headers.get("x-client") or "").lower() != "miniprogram"
+    return search_account(db, user.id, query, include_vault=include_vault)
 
 
 @router.get("/export")

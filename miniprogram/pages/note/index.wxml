@@ -1,0 +1,15 @@
+<view class="page">
+  <view wx:if="{{needPrivacy}}" class="card">
+    <view>保存图片前，需要你同意隐私保护指引。</view>
+    <button class="btn" open-type="agreePrivacyAuthorization" bindagreeprivacyauthorization="agreePrivacy">同意并继续</button>
+  </view>
+  <input class="field" placeholder="标题，可以空着" value="{{title}}" bindinput="onTitle" />
+  <textarea class="field" placeholder="写下内容" value="{{body}}" bindinput="onBody" />
+  <view class="chips">
+    <image wx:for="{{images}}" wx:key="key" src="{{item.preview}}" mode="aspectFill" style="width: 140rpx; height: 140rpx; border-radius: 12rpx;" data-key="{{item.key}}" bindtap="removeImage" />
+  </view>
+  <view class="btn ghost" bindtap="pick">选图片</view>
+  <view wx:if="{{error}}" class="error">{{error}}</view>
+  <view class="btn" style="margin-top: 16rpx;" bindtap="save">保存</view>
+  <view wx:if="{{id}}" class="btn danger" style="margin-top: 16rpx;" bindtap="remove">删除</view>
+</view>

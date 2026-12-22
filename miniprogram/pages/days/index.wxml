@@ -1,0 +1,31 @@
+<view class="page">
+  <view class="chips">
+    <view class="chip {{section === 'anniversary' ? 'on' : ''}}" data-value="anniversary" bindtap="onSection">纪念日</view>
+    <view class="chip {{section === 'countdown' ? 'on' : ''}}" data-value="countdown" bindtap="onSection">倒计时</view>
+    <view class="chip {{section === 'span' ? 'on' : ''}}" data-value="span" bindtap="onSection">跨度</view>
+  </view>
+  <view class="card">
+    <input class="field" placeholder="名称" value="{{title}}" bindinput="onTitle" />
+    <picker wx:if="{{section !== 'span'}}" mode="date" value="{{date}}" bindchange="onDate">
+      <view class="field">{{date}}</view>
+    </picker>
+    <picker wx:if="{{section === 'span'}}" mode="date" value="{{startDate}}" bindchange="onStart">
+      <view class="field">开始 {{startDate}}</view>
+    </picker>
+    <picker wx:if="{{section === 'span'}}" mode="date" value="{{endDate}}" bindchange="onEnd">
+      <view class="field">结束 {{endDate}}</view>
+    </picker>
+    <view class="btn" bindtap="save">记下</view>
+  </view>
+  <view wx:if="{{error}}" class="error">{{error}}</view>
+  <view class="card">
+    <view wx:if="{{!items.length}}" class="muted">还没有记下的日子。</view>
+    <view wx:for="{{items}}" wx:key="id" class="item">
+      <view class="row">
+        <view class="grow">{{item.title}}</view>
+        <view class="muted" data-id="{{item.id}}" bindtap="remove">删除</view>
+      </view>
+      <view class="muted">{{item.label || item.date || item.startDate}}</view>
+    </view>
+  </view>
+</view>

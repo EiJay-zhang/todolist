@@ -1,0 +1,58 @@
+<view class="page">
+  <view class="row" style="margin-bottom: 20rpx;">
+    <view class="btn ghost" bindtap="prevMonth">上月</view>
+    <view class="grow" style="text-align: center;">{{month || "全部"}}</view>
+    <view class="btn ghost" bindtap="nextMonth">下月</view>
+  </view>
+  <view class="btn ghost" style="margin-bottom: 20rpx;" bindtap="showAll">看全部</view>
+
+  <view class="card">
+    <view>收入 {{incomeText}}</view>
+    <view>支出 {{expenseText}}</view>
+    <view>结余 {{balanceText}}</view>
+  </view>
+
+  <view class="card">
+    <view class="chips">
+      <view class="chip {{kind === 'expense' ? 'on' : ''}}" data-value="expense" bindtap="onKind">支出</view>
+      <view class="chip {{kind === 'income' ? 'on' : ''}}" data-value="income" bindtap="onKind">收入</view>
+    </view>
+    <input class="field" placeholder="金额" value="{{amount}}" bindinput="onAmount" />
+    <input class="field" placeholder="分类" value="{{category}}" bindinput="onCategory" />
+    <picker mode="date" value="{{date}}" bindchange="onDate">
+      <view class="field">{{date}}</view>
+    </picker>
+    <input class="field" placeholder="备注，可以不写" value="{{note}}" bindinput="onNote" />
+    <view class="btn" bindtap="add">记一笔</view>
+  </view>
+
+  <view class="card">
+    <view class="muted" style="margin-bottom: 12rpx;">这个月分类预算</view>
+    <input class="field" placeholder="分类" value="{{budgetCategory}}" bindinput="onBudgetCategory" />
+    <input class="field" placeholder="每月预算" value="{{budgetAmount}}" bindinput="onBudgetAmount" />
+    <view class="btn ghost" bindtap="saveBudget">保存预算</view>
+    <view wx:for="{{budgets}}" wx:key="id" class="item">
+      <view class="row">
+        <view class="grow">{{item.category}} 还剩 {{item.remainText}}</view>
+        <view class="muted" data-id="{{item.id}}" bindtap="removeBudget">删除</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="row" style="margin-bottom: 20rpx;">
+    <view class="btn ghost grow" bindtap="exportCsv">导出 CSV</view>
+    <view class="btn ghost grow" bindtap="importCsv">导入 CSV</view>
+  </view>
+
+  <view wx:if="{{error}}" class="error">{{error}}</view>
+  <view class="card">
+    <view wx:if="{{!entries.length}}" class="muted">这个范围还没有账。</view>
+    <view wx:for="{{entries}}" wx:key="id" class="item">
+      <view class="row">
+        <view class="grow">{{item.kindLabel}} {{item.amountText}} · {{item.category}}</view>
+        <view class="muted" data-id="{{item.id}}" bindtap="remove">删除</view>
+      </view>
+      <view class="muted">{{item.date}} {{item.note}}</view>
+    </view>
+  </view>
+</view>

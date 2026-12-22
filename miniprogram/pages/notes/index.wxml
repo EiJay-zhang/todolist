@@ -1,0 +1,11 @@
+<view class="page">
+  <view class="btn" bindtap="create">写一条</view>
+  <view wx:if="{{error}}" class="error">{{error}}</view>
+  <view class="card" style="margin-top: 20rpx;">
+    <view wx:if="{{!notes.length}}" class="muted">还没有随记。</view>
+    <view wx:for="{{notes}}" wx:key="id" class="item" data-id="{{item.id}}" bindtap="open">
+      <view>{{item.title || item.body || "图片"}}</view>
+      <view class="muted">{{item.images.length ? item.images.length + " 张图片" : "没有图片"}}</view>
+    </view>
+  </view>
+</view>

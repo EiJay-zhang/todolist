@@ -1,0 +1,61 @@
+{
+  "pages": [
+    "pages/todos/index",
+    "pages/records/index",
+    "pages/ledger/index",
+    "pages/mine/index",
+    "pages/login/index",
+    "pages/calendar/index",
+    "pages/timer/index",
+    "pages/memos/index",
+    "pages/notes/index",
+    "pages/note/index",
+    "pages/diaries/index",
+    "pages/guides/index",
+    "pages/days/index",
+    "pages/search/index",
+    "pages/theme/index"
+  ],
+  "window": {
+    "navigationBarTitleText": "私人记事",
+    "navigationBarBackgroundColor": "#f7f3ec",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#f3ecdf"
+  },
+  "tabBar": {
+    "color": "#8a7360",
+    "selectedColor": "#1c1612",
+    "backgroundColor": "#f7f3ec",
+    "borderStyle": "white",
+    "list": [
+      {
+        "pagePath": "pages/todos/index",
+        "text": "待办",
+        "iconPath": "images/tab.png",
+        "selectedIconPath": "images/tab-on.png"
+      },
+      {
+        "pagePath": "pages/records/index",
+        "text": "记录",
+        "iconPath": "images/tab.png",
+        "selectedIconPath": "images/tab-on.png"
+      },
+      {
+        "pagePath": "pages/ledger/index",
+        "text": "记账",
+        "iconPath": "images/tab.png",
+        "selectedIconPath": "images/tab-on.png"
+      },
+      {
+        "pagePath": "pages/mine/index",
+        "text": "我的",
+        "iconPath": "images/tab.png",
+        "selectedIconPath": "images/tab-on.png"
+      }
+    ]
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents",
+  "__usePrivacyCheck__": true
+}

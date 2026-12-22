@@ -1,0 +1,14 @@
+<view class="page">
+  <view class="row">
+    <input class="field grow" placeholder="搜索待办、记录、记账和日子" value="{{q}}" bindinput="onQuery" confirm-type="search" bindconfirm="search" />
+    <view class="btn" bindtap="search">找</view>
+  </view>
+  <view class="muted">只在本人的记录里找。</view>
+  <view wx:if="{{error}}" class="error">{{error}}</view>
+  <view class="card" wx:if="{{results.length}}">
+    <view wx:for="{{results}}" wx:key="key" class="item" data-url="{{item.url}}" bindtap="open">
+      <view>{{item.title}}</view>
+      <view class="muted">{{item.kind}}</view>
+    </view>
+  </view>
+</view>

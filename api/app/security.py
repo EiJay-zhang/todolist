@@ -39,8 +39,18 @@ def clear_session_cookie(response: Response) -> None:
     )
 
 
+def session_token(request: Request) -> Optional[str]:
+    header = request.headers.get("authorization") or ""
+    if header.lower().startswith("bearer "):
+        token = header[7:].strip()
+        if token:
+            return token
+    cookie = request.cookies.get(SESSION_COOKIE)
+    return cookie or None
+
+
 def current_user(request: Request, db: Session) -> Optional[User]:
-    payload = decrypt_session(request.cookies.get(SESSION_COOKIE))
+    payload = decrypt_session(session_token(request))
     if not payload:
         return None
     return db.get(User, str(payload["userId"]))
@@ -65,9 +75,13 @@ async def json_object(request: Request) -> dict[str, object]:
 
 def session_payload(db: Session, user: Optional[User]) -> dict:
     if user is not None:
-        return {"email": user.email, "hasAccount": True}
+        return {
+            "email": user.email,
+            "hasAccount": True,
+            "wechatBound": bool(user.wechatOpenId),
+        }
     has_account = db.scalar(select(func.count()).select_from(User)) or 0
-    return {"email": None, "hasAccount": has_account > 0}
+    return {"email": None, "hasAccount": has_account > 0, "wechatBound": False}
 
 
 def new_recovery_code() -> str:

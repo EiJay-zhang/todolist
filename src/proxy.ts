@@ -8,14 +8,18 @@ const publicApi = new Set([
   "/api/auth/setup",
   "/api/auth/recover",
   "/api/auth/logout",
+  "/api/auth/wechat",
+  "/api/auth/wechat/bind",
+  "/api/auth/wechat/setup",
 ]);
 
 export function proxy(request: NextRequest) {
   const hasSession = Boolean(request.cookies.get(SESSION_COOKIE)?.value);
+  const hasBearer = (request.headers.get("authorization") ?? "").toLowerCase().startsWith("bearer ");
   const { pathname } = request.nextUrl;
 
   if (pathname.startsWith("/api/")) {
-    if (!hasSession && !publicApi.has(pathname)) {
+    if (!hasSession && !hasBearer && !publicApi.has(pathname)) {
       return NextResponse.json(
         { error: "请先登录" },
         { status: 401, headers: { "Cache-Control": "no-store" } },

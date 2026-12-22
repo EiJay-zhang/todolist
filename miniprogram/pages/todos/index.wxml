@@ -1,0 +1,57 @@
+<view class="page">
+  <view class="row" style="margin-bottom: 20rpx;">
+    <view class="btn ghost grow" bindtap="goCalendar">日历</view>
+    <view class="btn ghost grow" bindtap="goTimer">计时</view>
+    <view class="btn ghost grow" bindtap="goSearch">搜索</view>
+  </view>
+
+  <view wx:if="{{notices.length}}" class="card">
+    <view wx:for="{{notices}}" wx:key="key" class="item">
+      <view>{{item.title}}</view>
+      <view class="muted">{{item.body}}</view>
+    </view>
+  </view>
+
+  <view class="card">
+    <input class="field" placeholder="写下待办" value="{{title}}" bindinput="onTitle" />
+    <view class="row">
+      <picker mode="date" value="{{dueDate}}" bindchange="onDate">
+        <view class="chip">{{dueDate || "日期"}}</view>
+      </picker>
+      <picker mode="time" value="{{dueTime}}" bindchange="onTime">
+        <view class="chip">{{dueTime || "时间"}}</view>
+      </picker>
+    </view>
+    <view class="chips" style="margin-top: 16rpx;">
+      <view class="chip {{urgency === 'normal' ? 'on' : ''}}" data-value="normal" bindtap="onUrgency">普通</view>
+      <view class="chip {{urgency === 'high' ? 'on' : ''}}" data-value="high" bindtap="onUrgency">较急</view>
+      <view class="chip {{urgency === 'urgent' ? 'on' : ''}}" data-value="urgent" bindtap="onUrgency">紧急</view>
+    </view>
+    <view class="chips">
+      <view class="chip {{repeat === 'none' ? 'on' : ''}}" data-value="none" bindtap="onRepeat">不重复</view>
+      <view class="chip {{repeat === 'daily' ? 'on' : ''}}" data-value="daily" bindtap="onRepeat">每天</view>
+      <view class="chip {{repeat === 'weekly' ? 'on' : ''}}" data-value="weekly" bindtap="onRepeat">每周</view>
+      <view class="chip {{repeat === 'monthly' ? 'on' : ''}}" data-value="monthly" bindtap="onRepeat">每月</view>
+    </view>
+    <view class="btn" bindtap="add">加上</view>
+  </view>
+
+  <view class="chips">
+    <view class="chip {{filter === 'open' ? 'on' : ''}}" data-value="open" bindtap="onFilter">未完成</view>
+    <view class="chip {{filter === 'all' ? 'on' : ''}}" data-value="all" bindtap="onFilter">全部</view>
+    <view class="chip {{filter === 'urgent' ? 'on' : ''}}" data-value="urgent" bindtap="onFilter">紧急</view>
+  </view>
+
+  <view wx:if="{{error}}" class="error">{{error}}</view>
+  <view class="card">
+    <view wx:if="{{!visible.length}}" class="muted">还没有待办。</view>
+    <view wx:for="{{visible}}" wx:key="id" class="item">
+      <view class="row">
+        <view class="grow {{item.done ? 'done' : ''}}" data-id="{{item.id}}" data-done="{{item.done}}" bindtap="toggle">{{item.title}}</view>
+        <view class="muted" data-id="{{item.id}}" bindtap="remove">删除</view>
+      </view>
+      <view class="muted">{{item.dueDate || "没有日期"}} {{item.dueTime || ""}} {{item.repeat !== "none" ? item.repeatLabel : ""}}</view>
+    </view>
+  </view>
+  <view class="btn ghost" bindtap="clearDone">清除已完成</view>
+</view>

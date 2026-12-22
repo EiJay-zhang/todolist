@@ -1,0 +1,25 @@
+<view class="page">
+  <view class="card">
+    <view class="title">倒计时</view>
+    <view class="row">
+      <input class="field grow" type="number" placeholder="分" value="{{minutes}}" bindinput="onMinutes" />
+      <input class="field grow" type="number" placeholder="秒" value="{{seconds}}" bindinput="onSeconds" />
+    </view>
+    <view style="font-size: 56rpx; margin: 12rpx 0 20rpx;">{{remainText}}</view>
+    <view class="row">
+      <view class="btn grow" bindtap="startCountdown">开始</view>
+      <view class="btn ghost grow" bindtap="pauseCountdown">暂停</view>
+      <view class="btn ghost grow" bindtap="resetCountdown">重来</view>
+    </view>
+  </view>
+  <view class="card">
+    <view class="title">正计时</view>
+    <view style="font-size: 56rpx; margin: 12rpx 0 20rpx;">{{elapsedText}}</view>
+    <view class="row">
+      <view class="btn grow" bindtap="startWatch">开始</view>
+      <view class="btn ghost grow" bindtap="pauseWatch">暂停</view>
+      <view class="btn ghost grow" bindtap="resetWatch">重来</view>
+    </view>
+  </view>
+  <view wx:if="{{error}}" class="error">{{error}}</view>
+</view>

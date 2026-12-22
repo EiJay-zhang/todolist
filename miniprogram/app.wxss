@@ -1,0 +1,103 @@
+page {
+  background: #f3ecdf;
+  color: #1c1612;
+  font-size: 28rpx;
+}
+
+.page {
+  padding: 24rpx 28rpx 48rpx;
+}
+
+.card {
+  background: #f7f3ec;
+  border: 1rpx solid #e3d5c0;
+  border-radius: 24rpx;
+  padding: 24rpx;
+  margin-bottom: 20rpx;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+}
+
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.title {
+  font-size: 40rpx;
+  font-weight: 600;
+  margin-bottom: 20rpx;
+}
+
+.muted {
+  color: #8a7360;
+  font-size: 24rpx;
+}
+
+.field {
+  background: #fff;
+  border: 1rpx solid #e3d5c0;
+  border-radius: 16rpx;
+  padding: 16rpx 20rpx;
+  margin-bottom: 16rpx;
+}
+
+.btn {
+  background: #1c1612;
+  color: #f7f3ec;
+  border-radius: 16rpx;
+  text-align: center;
+  padding: 18rpx 24rpx;
+}
+
+.btn.ghost {
+  background: transparent;
+  color: #1c1612;
+  border: 1rpx solid #cdbba3;
+}
+
+.btn.danger {
+  background: #9f3a3a;
+}
+
+.error {
+  color: #9f3a3a;
+  margin: 12rpx 0;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+  margin-bottom: 20rpx;
+}
+
+.chip {
+  padding: 8rpx 18rpx;
+  border-radius: 999rpx;
+  background: #efe6d6;
+  color: #6d5948;
+}
+
+.chip.on {
+  background: #1c1612;
+  color: #f7f3ec;
+}
+
+.item {
+  padding: 20rpx 0;
+  border-bottom: 1rpx solid #e3d5c0;
+}
+
+.item:last-child {
+  border-bottom: 0;
+}
+
+.done {
+  text-decoration: line-through;
+  color: #8a7360;
+}

@@ -1,0 +1,30 @@
+<view class="page">
+  <view class="card">
+    <view class="chips">
+      <view class="chip {{kind === 'guide' ? 'on' : ''}}" data-value="guide" bindtap="onKind">攻略</view>
+      <view class="chip {{kind === 'plan' ? 'on' : ''}}" data-value="plan" bindtap="onKind">计划</view>
+    </view>
+    <input class="field" placeholder="标题" value="{{title}}" bindinput="onTitle" />
+    <input class="field" placeholder="地点" value="{{place}}" bindinput="onPlace" />
+    <picker mode="date" value="{{startDate}}" bindchange="onStart">
+      <view class="field">出发 {{startDate || "可以不选"}}</view>
+    </picker>
+    <picker mode="date" value="{{endDate}}" bindchange="onEnd">
+      <view class="field">返回 {{endDate || "可以不选"}}</view>
+    </picker>
+    <textarea class="field" placeholder="正文" value="{{body}}" bindinput="onBody" />
+    <input class="field" placeholder="动线，地点用逗号分开" value="{{stopsText}}" bindinput="onStops" />
+    <view class="btn" bindtap="save">{{editingId ? "保存" : "记下"}}</view>
+  </view>
+  <view wx:if="{{error}}" class="error">{{error}}</view>
+  <view class="card">
+    <view wx:if="{{!guides.length}}" class="muted">还没有攻略。</view>
+    <view wx:for="{{guides}}" wx:key="id" class="item">
+      <view class="row">
+        <view class="grow" data-id="{{item.id}}" bindtap="edit">{{item.title}} · {{item.place}}</view>
+        <view class="muted" data-id="{{item.id}}" bindtap="remove">删除</view>
+      </view>
+      <view class="muted">{{item.startDate || ""}} {{item.body}}</view>
+    </view>
+  </view>
+</view>

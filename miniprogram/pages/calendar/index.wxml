@@ -1,0 +1,33 @@
+<view class="page">
+  <view class="row" style="margin-bottom: 20rpx;">
+    <view class="btn ghost" bindtap="prevMonth">上月</view>
+    <view class="grow" style="text-align: center;">{{year}}年{{month}}月</view>
+    <view class="btn ghost" bindtap="nextMonth">下月</view>
+  </view>
+  <view class="chips">
+    <view class="chip">日</view>
+    <view class="chip">一</view>
+    <view class="chip">二</view>
+    <view class="chip">三</view>
+    <view class="chip">四</view>
+    <view class="chip">五</view>
+    <view class="chip">六</view>
+  </view>
+  <view class="card">
+    <view class="chips">
+      <view
+        wx:for="{{cells}}"
+        wx:key="key"
+        class="chip {{item.iso === selected ? 'on' : ''}}"
+        data-iso="{{item.iso}}"
+        bindtap="selectDay"
+      >{{item.day}}{{item.mark ? " ·" : ""}}</view>
+    </view>
+  </view>
+  <view class="card">
+    <view class="muted">{{selected || "选一天"}}</view>
+    <view wx:if="{{!dayItems.length}}" class="muted" style="margin-top: 12rpx;">这一天没有记下的事。</view>
+    <view wx:for="{{dayItems}}" wx:key="key" class="item">{{item.text}}</view>
+  </view>
+  <view wx:if="{{error}}" class="error">{{error}}</view>
+</view>
