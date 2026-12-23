@@ -5,7 +5,47 @@ use tauri::{
 };
 use tauri_plugin_dialog::DialogExt;
 
-fn show_main<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
+#[cfg(target_os = "macos")]
+mod macos_notifications;
+
+#[tauri::command]
+async fn notification_permission() -> String {
+    #[cfg(target_os = "macos")]
+    {
+        macos_notifications::permission_state().await
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        "granted".to_string()
+    }
+}
+
+#[tauri::command]
+async fn request_notification_permission() -> String {
+    #[cfg(target_os = "macos")]
+    {
+        macos_notifications::request_permission().await
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        "granted".to_string()
+    }
+}
+
+#[tauri::command]
+async fn notify_desktop(title: String, body: String) -> Result<(), String> {
+    #[cfg(target_os = "macos")]
+    {
+        macos_notifications::send(title, body).await
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = (title, body);
+        Err("use plugin".to_string())
+    }
+}
+
+pub(crate) fn show_main<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.show();
         let _ = window.unminimize();
@@ -47,7 +87,7 @@ fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
 }
 
 #[tauri::command]
-fn save_export(app: tauri::AppHandle, filename: String, bytes: Vec<u8>) -> Result<(), String> {
+async fn save_export(app: tauri::AppHandle, filename: String, bytes: Vec<u8>) -> Result<(), String> {
     let Some(path) = app
         .dialog()
         .file()
@@ -79,6 +119,13 @@ pub fn run() {
                 )?;
             }
             setup_tray(app)?;
+            #[cfg(target_os = "macos")]
+            {
+                macos_notifications::install(app.handle());
+                tauri::async_runtime::spawn(async {
+                    let _ = macos_notifications::request_permission().await;
+                });
+            }
             Ok(())
         })
         .on_window_event(|window, event| {
@@ -89,7 +136,12 @@ pub fn run() {
                 }
             }
         })
-        .invoke_handler(tauri::generate_handler![save_export])
+        .invoke_handler(tauri::generate_handler![
+            save_export,
+            notification_permission,
+            request_notification_permission,
+            notify_desktop
+        ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
         .run(|app, event| {

@@ -12,7 +12,11 @@ import { TodoGroups } from "@/components/todo-group";
 import { useQuery } from "@/components/use-query";
 import { api, errorMessage } from "@/lib/client-api";
 import { isTauriRuntime } from "@/lib/app-fetch";
-import { desktopNotificationGranted, requestDesktopNotification } from "@/lib/desktop-native";
+import {
+  desktopNotificationPermission,
+  requestDesktopNotification,
+  type DesktopNotificationPermission,
+} from "@/lib/desktop-native";
 import { repeats, urgencies, type Repeat, type TodoItem, type Urgency } from "@/lib/todos";
 
 type SessionResponse = { email: string | null; hasAccount: boolean };
@@ -285,7 +289,9 @@ function DueReminder() {
     readBrowserPermission,
     () => "default" as const,
   );
-  const [desktopGranted, setDesktopGranted] = useState<boolean | null>(null);
+  const [desktopPermission, setDesktopPermission] = useState<DesktopNotificationPermission | null>(
+    null,
+  );
   const [requested, setRequested] = useState<NotificationPermission | null>(null);
 
   useEffect(() => {
@@ -293,31 +299,47 @@ function DueReminder() {
       return;
     }
     let cancel = false;
-    void desktopNotificationGranted().then((granted) => {
+    async function refresh() {
+      const permission = await desktopNotificationPermission();
       if (!cancel) {
-        setDesktopGranted(granted);
+        setDesktopPermission(permission);
       }
-    });
+      return permission;
+    }
+    void refresh();
+    const id = window.setInterval(() => {
+      void refresh();
+    }, 1500);
     return () => {
       cancel = true;
+      window.clearInterval(id);
     };
   }, [desktop]);
 
   if (desktop) {
-    if (desktopGranted) {
+    if (desktopPermission === "granted") {
       return (
         <p className="mb-4 text-sm text-zinc-500">
           到点前 15 分钟会用系统通知提醒。关掉窗口后应用留在菜单栏，提醒和计时还会继续。
         </p>
       );
     }
-    if (desktopGranted === false) {
+    if (desktopPermission === "denied") {
+      return (
+        <p className="mb-4 text-sm text-zinc-500">
+          系统没有允许通知。到系统设置里打开「私人记事」的通知后，到点提醒才会出现。
+        </p>
+      );
+    }
+    if (desktopPermission === "default") {
       return (
         <button
           type="button"
           className="mb-4 text-sm text-zinc-500 hover:text-zinc-950 dark:hover:text-zinc-50"
           onClick={() => {
-            void requestDesktopNotification().then((granted) => setDesktopGranted(granted));
+            void requestDesktopNotification().then((granted) =>
+              setDesktopPermission(granted ? "granted" : "denied"),
+            );
           }}
         >
           开启到点提醒
