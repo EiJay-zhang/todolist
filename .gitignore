@@ -53,3 +53,7 @@ __pycache__/
 .venv/
 api/.venv/
 *.pyc
+
+# tauri
+/src-tauri/target/
+/src-tauri/gen/schemas

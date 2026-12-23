@@ -1,3 +1,5 @@
+import { appFetch } from "@/lib/app-fetch";
+
 const TOKEN_KEY = "todolist.desktop.token";
 const API_BASE_KEY = "todolist.desktop.apiBase";
 const RUNTIME_EVENT = "todolist-desktop-runtime";
@@ -129,7 +131,7 @@ export async function probeApiBase(base: string) {
   }
   let response: Response;
   try {
-    response = await fetch(`${target}/api/auth/session`, {
+    response = await appFetch(`${target}/api/auth/session`, {
       cache: "no-store",
       credentials: "omit",
     });

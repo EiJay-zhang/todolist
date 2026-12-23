@@ -1,3 +1,4 @@
+import { appFetch } from "@/lib/app-fetch";
 import { authToken, clearAuthToken, isDesktopApp, resolveApiUrl } from "@/lib/runtime";
 
 export class ApiError extends Error {
@@ -36,7 +37,7 @@ function requestHeaders(init?: RequestInit) {
 }
 
 export async function apiRequest(path: string, init?: RequestInit): Promise<Response> {
-  return fetch(resolveApiUrl(path), {
+  return appFetch(resolveApiUrl(path), {
     ...init,
     headers: requestHeaders(init),
     cache: "no-store",
