@@ -20,12 +20,15 @@ The browser only talks to Next.js. `/api` is proxied to FastAPI. Sign in with em
 
 The header searches todos, memos, casual notes, diary entries, guides, saved login names or accounts, the ledger, and days. The account page can export everything and import that JSON back. The file includes saved logins and leaves out the login password. A recovery code resets a forgotten login password. Email, password, and theme color are stored on the account. Directory layout and API routes are in [docs/目录结构.md](docs/目录结构.md). Each deploy is recorded in [docs/更新日志.md](docs/更新日志.md). Both are in Chinese.
 
+The desktop app lives in `src-tauri/`. It opens the same pages, then talks to the website URL you enter. Setup and packaging are in [docs/桌面端.md](docs/桌面端.md), in Chinese.
+
 ## Requirements
 
 - Node.js 22+ and npm
 - Python 3.9+ (for local API development)
 - Docker + Docker Compose (for containerized run / deploy)
 - Postgres (provided by Compose, or your own instance)
+- Rust and the current platform's Tauri dependencies, when packaging the desktop app
 
 ## Environment
 
@@ -69,3 +72,5 @@ Compose starts `db`, `api` (FastAPI), and `web` (Next.js). Only the web port is 
 | `npm run build` | Production build (standalone output for Docker) |
 | `npm start` | Run production build locally |
 | `npm run lint` | ESLint |
+| `npm run tauri:dev` | Desktop development window |
+| `npm run tauri:build` | Package the desktop app for this computer |

@@ -12,7 +12,10 @@
     "lint": "eslint",
     "tauri": "tauri",
     "tauri:dev": "tauri dev",
-    "tauri:build": "tauri build"
+    "tauri:build": "tauri build",
+    "tauri:build:mac": "tauri build --bundles app,dmg",
+    "tauri:build:windows": "tauri build --bundles msi,nsis",
+    "tauri:build:linux": "tauri build --bundles deb,appimage"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.13.0",

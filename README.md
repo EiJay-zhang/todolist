@@ -22,12 +22,15 @@
 
 微信小程序在 `miniprogram/`。个人主体的申请、备案和提审见 [docs/小程序.md](docs/小程序.md)。小程序不做账号密码，其余记录与网站共用同一账号。
 
+桌面端在 `src-tauri/`。它打开同一套页面，填写网站地址后用原来的账号登录。安装、登录和打包见 [docs/桌面端.md](docs/桌面端.md)。
+
 ## 环境要求
 
 - Node.js 22+ 和 npm
 - Python 3.9+（本地开发接口时用）
 - Docker 和 Docker Compose（容器运行或部署）
 - Postgres（Compose 会带上，也可以用自己的实例）
+- 打包桌面端时还需要 Rust，以及当前系统的 Tauri 依赖
 
 ## 环境变量
 
@@ -71,3 +74,5 @@ Compose 会启动 `db`、`api`（FastAPI）和 `web`（Next.js）。只有 web �
 | `npm run build` | 生产构建（Docker 用的 standalone 输出） |
 | `npm start` | 在本地跑生产构建 |
 | `npm run lint` | ESLint |
+| `npm run tauri:dev` | 桌面端开发窗口 |
+| `npm run tauri:build` | 打包当前系统的桌面端 |
