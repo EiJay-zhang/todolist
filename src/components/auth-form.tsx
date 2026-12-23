@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { api, errorMessage } from "@/lib/client-api";
+import { rememberDesktopToken } from "@/lib/runtime";
 
 export function AuthForm({
   mode,
@@ -20,7 +21,7 @@ export function AuthForm({
     setError(null);
     try {
       const path = mode === "setup" ? "/api/auth/setup" : mode === "recover" ? "/api/auth/recover" : "/api/auth/login";
-      const payload = await api<{ recoveryCode?: string }>(path, {
+      const payload = await api<{ recoveryCode?: string; token?: string }>(path, {
         method: "POST",
         body: JSON.stringify(
           mode === "recover"
@@ -37,6 +38,7 @@ export function AuthForm({
               },
         ),
       });
+      rememberDesktopToken(payload);
       onReady(payload.recoveryCode ?? null);
     } catch (caught) {
       setError(errorMessage(caught));

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/client-api";
+import { clearAuthToken } from "@/lib/runtime";
 
 export function LogoutButton() {
   const router = useRouter();
@@ -17,6 +18,7 @@ export function LogoutButton() {
         void api("/api/auth/logout", { method: "POST" })
           .catch(() => undefined)
           .finally(() => {
+            clearAuthToken();
             router.push("/login");
             router.refresh();
           });

@@ -1,3 +1,5 @@
+import { authToken, isDesktopApp, resolveApiUrl } from "@/lib/runtime";
+
 export class ApiError extends Error {
   readonly status: number;
 
@@ -12,29 +14,60 @@ export function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : "请求失败";
 }
 
-export async function api<T>(path: string, init?: RequestInit): Promise<T> {
+function readError(payload: unknown, fallback: string) {
+  return payload &&
+    typeof payload === "object" &&
+    "error" in payload &&
+    typeof payload.error === "string"
+    ? payload.error
+    : fallback;
+}
+
+function requestHeaders(init?: RequestInit) {
   const headers = new Headers(init?.headers);
   if (init?.body != null && !(init.body instanceof FormData) && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
+  const token = authToken();
+  if (token && !headers.has("Authorization")) {
+    headers.set("Authorization", `Bearer ${token}`);
+  }
+  return headers;
+}
 
-  const response = await fetch(path, {
+export async function apiRequest(path: string, init?: RequestInit): Promise<Response> {
+  return fetch(resolveApiUrl(path), {
     ...init,
-    headers,
+    headers: requestHeaders(init),
     cache: "no-store",
-    credentials: "same-origin",
+    credentials: isDesktopApp() ? "omit" : "same-origin",
   });
+}
+
+export async function api<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await apiRequest(path, init);
   const payload: unknown = await response.json().catch(() => null);
   if (!response.ok) {
-    const message =
-      payload &&
-      typeof payload === "object" &&
-      "error" in payload &&
-      typeof payload.error === "string"
-        ? payload.error
-        : "请求失败";
-    throw new ApiError(response.status, message);
+    throw new ApiError(response.status, readError(payload, "请求失败"));
   }
 
   return payload as T;
+}
+
+export async function apiBlob(path: string, fallback = "导出失败"): Promise<Blob> {
+  const response = await apiRequest(path);
+  if (!response.ok) {
+    const payload: unknown = await response.json().catch(() => null);
+    throw new ApiError(response.status, readError(payload, fallback));
+  }
+  return response.blob();
+}
+
+export function downloadBlob(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(url);
 }

@@ -7,7 +7,7 @@ import { ScrollToHash } from "@/components/scroll-to-hash";
 import { LedgerCharts } from "@/components/ledger-charts";
 import { CategoryPicker, KindToggle, LedgerRow } from "@/components/ledger-row";
 import { useQuery } from "@/components/use-query";
-import { api, errorMessage } from "@/lib/client-api";
+import { api, apiBlob, ApiError, downloadBlob, errorMessage } from "@/lib/client-api";
 import { formatLocalDate } from "@/lib/dates";
 import { categoriesFor, formatYuan, parseYuan, type LedgerEntry, type LedgerKind } from "@/lib/ledger";
 
@@ -167,25 +167,10 @@ function LedgerBook({
     setActionError(null);
     const path = month === "all" ? "/api/ledger/export" : `/api/ledger/export?month=${month}`;
     try {
-      const response = await fetch(path, { credentials: "same-origin", cache: "no-store" });
-      if (!response.ok) {
-        const payload: unknown = await response.json().catch(() => null);
-        const message =
-          payload && typeof payload === "object" && "error" in payload && typeof payload.error === "string"
-            ? payload.error
-            : "导出失败";
-        setActionError(message);
-        return;
-      }
-      const blob = await response.blob();
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = month === "all" ? "账单.csv" : `账单-${month}.csv`;
-      link.click();
-      URL.revokeObjectURL(url);
-    } catch {
-      setActionError("导出失败");
+      const blob = await apiBlob(path);
+      downloadBlob(blob, month === "all" ? "账单.csv" : `账单-${month}.csv`);
+    } catch (caught) {
+      setActionError(caught instanceof ApiError ? caught.message : "导出失败");
     }
   }
 

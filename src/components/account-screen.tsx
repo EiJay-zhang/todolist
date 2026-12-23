@@ -4,7 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { AppFrame } from "@/components/app-frame";
 import { useQuery } from "@/components/use-query";
-import { api, errorMessage } from "@/lib/client-api";
+import { api, apiBlob, ApiError, downloadBlob, errorMessage } from "@/lib/client-api";
 
 type SessionResponse = { email: string | null };
 
@@ -21,25 +21,10 @@ function ExportSection() {
     setPending(true);
     setError(null);
     try {
-      const response = await fetch("/api/export", { credentials: "same-origin", cache: "no-store" });
-      if (!response.ok) {
-        const payload: unknown = await response.json().catch(() => null);
-        const message =
-          payload && typeof payload === "object" && "error" in payload && typeof payload.error === "string"
-            ? payload.error
-            : "导出失败";
-        setError(message);
-        return;
-      }
-      const blob = await response.blob();
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = "记事.json";
-      link.click();
-      URL.revokeObjectURL(url);
-    } catch {
-      setError("导出失败");
+      const blob = await apiBlob("/api/export");
+      downloadBlob(blob, "记事.json");
+    } catch (caught) {
+      setError(caught instanceof ApiError ? caught.message : "导出失败");
     } finally {
       setPending(false);
     }

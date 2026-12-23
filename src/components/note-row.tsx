@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { NoteImage as NotePreview, useNoteImageUrl } from "@/components/note-image";
 import { errorMessage } from "@/lib/client-api";
 import {
   appendNoteImages,
@@ -53,21 +54,22 @@ function NoteGallery({ noteId, images }: { noteId: string; images: NoteImage[] }
   }
   return (
     <div className="mt-2 grid grid-cols-2 gap-2">
-      {images.map((image) => {
-        const href = `/api/notes/${noteId}/images/${image.id}`;
-        return (
-          <a
-            key={image.id}
-            href={href}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <img src={href} alt="" className="max-h-72 max-w-full rounded-xl object-contain" />
-          </a>
-        );
-      })}
+      {images.map((image) => (
+        <NoteGalleryItem key={image.id} href={`/api/notes/${noteId}/images/${image.id}`} />
+      ))}
     </div>
+  );
+}
+
+function NoteGalleryItem({ href }: { href: string }) {
+  const url = useNoteImageUrl(href);
+  if (!url) {
+    return null;
+  }
+  return (
+    <a href={url} target="_blank" rel="noopener noreferrer" onClick={(event) => event.stopPropagation()}>
+      <img src={url} alt="" className="max-h-72 max-w-full rounded-xl object-contain" />
+    </a>
   );
 }
 
@@ -148,7 +150,7 @@ export function NoteImagePicker({
         <ul className="mt-2 grid grid-cols-2 gap-2">
           {drafts.map((image) => (
             <li key={image.key} className="relative">
-              <img src={image.preview} alt="" className="max-h-40 max-w-full rounded-xl object-contain" />
+              <NotePreview src={image.preview} className="max-h-40 max-w-full rounded-xl object-contain" />
               <button
                 type="button"
                 onClick={() => onChange(drafts.filter((item) => item.key !== image.key))}
