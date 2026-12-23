@@ -168,7 +168,7 @@ function LedgerBook({
     const path = month === "all" ? "/api/ledger/export" : `/api/ledger/export?month=${month}`;
     try {
       const blob = await apiBlob(path);
-      downloadBlob(blob, month === "all" ? "账单.csv" : `账单-${month}.csv`);
+      await downloadBlob(blob, month === "all" ? "账单.csv" : `账单-${month}.csv`);
     } catch (caught) {
       setActionError(caught instanceof ApiError ? caught.message : "导出失败");
     }

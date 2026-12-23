@@ -1,4 +1,5 @@
 import { appFetch } from "@/lib/app-fetch";
+import { saveDesktopFile } from "@/lib/desktop-native";
 import { authToken, clearAuthToken, isDesktopApp, resolveApiUrl } from "@/lib/runtime";
 
 export class ApiError extends Error {
@@ -70,7 +71,10 @@ export async function apiBlob(path: string, fallback = "导出失败"): Promise<
   return response.blob();
 }
 
-export function downloadBlob(blob: Blob, filename: string) {
+export async function downloadBlob(blob: Blob, filename: string) {
+  if (await saveDesktopFile(blob, filename)) {
+    return;
+  }
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;

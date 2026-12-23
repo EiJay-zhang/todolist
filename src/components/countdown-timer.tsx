@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useSyncedJson } from "@/components/use-stored-json";
+import { notifyDesktop } from "@/lib/desktop-native";
 import { COUNTDOWN_STORAGE_KEY } from "@/lib/prefs";
 
 type Status = "idle" | "running" | "paused" | "done";
@@ -251,6 +252,7 @@ export function TimerRunner() {
         return;
       }
       beep();
+      void notifyDesktop("时间到", "倒计时结束了");
       setState({
         ...state,
         status: "done",

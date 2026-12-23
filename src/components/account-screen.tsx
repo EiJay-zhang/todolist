@@ -24,7 +24,7 @@ function ExportSection() {
     setError(null);
     try {
       const blob = await apiBlob("/api/export");
-      downloadBlob(blob, "记事.json");
+      await downloadBlob(blob, "记事.json");
     } catch (caught) {
       setError(caught instanceof ApiError ? caught.message : "导出失败");
     } finally {

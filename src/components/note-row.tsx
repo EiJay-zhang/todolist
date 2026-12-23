@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { NoteImage as NotePreview, useNoteImageUrl } from "@/components/note-image";
 import { errorMessage } from "@/lib/client-api";
+import { isTauriRuntime } from "@/lib/app-fetch";
+import { openDesktopUrl } from "@/lib/desktop-native";
 import {
   appendNoteImages,
   noteFilesFromClipboard,
@@ -36,7 +38,14 @@ function NoteBody({ body, muted }: { body: string; muted: boolean }) {
             target="_blank"
             rel="noopener noreferrer"
             className="break-all underline underline-offset-2"
-            onClick={(event) => event.stopPropagation()}
+            onClick={(event) => {
+              event.stopPropagation();
+              if (!part.href || !isTauriRuntime()) {
+                return;
+              }
+              event.preventDefault();
+              void openDesktopUrl(part.href);
+            }}
           >
             {part.text}
           </a>

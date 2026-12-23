@@ -3,6 +3,8 @@
 import { useEffect } from "react";
 import { api } from "@/lib/client-api";
 import { formatLocalDate } from "@/lib/dates";
+import { isTauriRuntime } from "@/lib/app-fetch";
+import { notifyDesktop } from "@/lib/desktop-native";
 import { collectNotices, type Notice } from "@/lib/reminders";
 import type { AnniversaryItem } from "@/lib/anniversaries";
 import type { CountdownItem } from "@/lib/countdowns";
@@ -26,22 +28,44 @@ function saveSeen(seen: Set<string>) {
   localStorage.setItem(NOTIFIED_KEY, JSON.stringify([...seen].slice(-200)));
 }
 
-function showNotices(notices: Notice[]) {
-  if (typeof Notification === "undefined" || Notification.permission !== "granted" || notices.length === 0) {
+async function showNotices(notices: Notice[]) {
+  if (notices.length === 0) {
     return;
+  }
+  const desktop = isTauriRuntime();
+  if (!desktop && (typeof Notification === "undefined" || Notification.permission !== "granted")) {
+    return;
+  }
+  const visible = notices.slice(0, 3);
+  const extra = notices.length > visible.length ? `另外 ${notices.length - visible.length} 条` : "";
+  if (desktop) {
+    const first = visible[0];
+    if (!first) {
+      return;
+    }
+    const sent = await notifyDesktop(first.title, first.body);
+    if (!sent) {
+      return;
+    }
+    for (const notice of visible.slice(1)) {
+      await notifyDesktop(notice.title, notice.body);
+    }
+    if (extra) {
+      await notifyDesktop("还有提醒", extra);
+    }
+  } else {
+    for (const notice of visible) {
+      new Notification(notice.title, { body: notice.body });
+    }
+    if (extra) {
+      new Notification("还有提醒", { body: extra });
+    }
   }
   const seen = loadSeen();
   for (const notice of notices) {
     seen.add(notice.key);
   }
   saveSeen(seen);
-  const visible = notices.slice(0, 3);
-  for (const notice of visible) {
-    new Notification(notice.title, { body: notice.body });
-  }
-  if (notices.length > visible.length) {
-    new Notification("还有提醒", { body: `另外 ${notices.length - visible.length} 条` });
-  }
 }
 
 export function DueNotifier() {
@@ -58,7 +82,7 @@ export function DueNotifier() {
           return;
         }
         const now = Date.now();
-        showNotices(
+        await showNotices(
           collectNotices({
             now,
             today: formatLocalDate(new Date(now)),

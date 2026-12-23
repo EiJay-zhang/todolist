@@ -1,4 +1,4 @@
-function isTauriRuntime() {
+export function isTauriRuntime() {
   if (typeof window === "undefined") {
     return false;
   }

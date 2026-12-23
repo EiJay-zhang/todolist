@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AppFrame } from "@/components/app-frame";
 import { CalendarScreen } from "@/components/calendar-screen";
@@ -11,6 +11,8 @@ import { TodayStrip } from "@/components/today-strip";
 import { TodoGroups } from "@/components/todo-group";
 import { useQuery } from "@/components/use-query";
 import { api, errorMessage } from "@/lib/client-api";
+import { isTauriRuntime } from "@/lib/app-fetch";
+import { desktopNotificationGranted, requestDesktopNotification } from "@/lib/desktop-native";
 import { repeats, urgencies, type Repeat, type TodoItem, type Urgency } from "@/lib/todos";
 
 type SessionResponse = { email: string | null; hasAccount: boolean };
@@ -264,13 +266,68 @@ function TodoList() {
   );
 }
 
+function useTauriRuntime() {
+  return useSyncExternalStore(
+    () => () => undefined,
+    isTauriRuntime,
+    () => false,
+  );
+}
+
+function readBrowserPermission(): NotificationPermission | "missing" {
+  return typeof Notification === "undefined" ? "missing" : Notification.permission;
+}
+
 function DueReminder() {
-  const [permission, setPermission] = useState<NotificationPermission | "missing">("default");
+  const desktop = useTauriRuntime();
+  const browserPermission = useSyncExternalStore(
+    () => () => undefined,
+    readBrowserPermission,
+    () => "default" as const,
+  );
+  const [desktopGranted, setDesktopGranted] = useState<boolean | null>(null);
+  const [requested, setRequested] = useState<NotificationPermission | null>(null);
 
   useEffect(() => {
-    setPermission(typeof Notification === "undefined" ? "missing" : Notification.permission);
-  }, []);
+    if (!desktop) {
+      return;
+    }
+    let cancel = false;
+    void desktopNotificationGranted().then((granted) => {
+      if (!cancel) {
+        setDesktopGranted(granted);
+      }
+    });
+    return () => {
+      cancel = true;
+    };
+  }, [desktop]);
 
+  if (desktop) {
+    if (desktopGranted) {
+      return (
+        <p className="mb-4 text-sm text-zinc-500">
+          到点前 15 分钟会用系统通知提醒。关掉窗口后应用留在菜单栏，提醒和计时还会继续。
+        </p>
+      );
+    }
+    if (desktopGranted === false) {
+      return (
+        <button
+          type="button"
+          className="mb-4 text-sm text-zinc-500 hover:text-zinc-950 dark:hover:text-zinc-50"
+          onClick={() => {
+            void requestDesktopNotification().then((granted) => setDesktopGranted(granted));
+          }}
+        >
+          开启到点提醒
+        </button>
+      );
+    }
+    return null;
+  }
+
+  const permission = requested ?? browserPermission;
   if (permission === "missing") {
     return null;
   }
@@ -289,7 +346,7 @@ function DueReminder() {
       type="button"
       className="mb-4 text-sm text-zinc-500 hover:text-zinc-950 dark:hover:text-zinc-50"
       onClick={() => {
-        void Notification.requestPermission().then((next) => setPermission(next));
+        void Notification.requestPermission().then((next) => setRequested(next));
       }}
     >
       开启到点提醒

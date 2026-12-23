@@ -2,21 +2,42 @@
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
   "description": "Desktop window can call the user-configured notebook server",
-  "windows": ["main"],
+  "windows": [
+    "main"
+  ],
   "permissions": [
     "core:default",
     {
       "identifier": "http:default",
       "allow": [
-        { "url": "http://*" },
-        { "url": "https://*" },
-        { "url": "http://*:*" },
-        { "url": "https://*:*" },
-        { "url": "http://*:*/*" },
-        { "url": "https://*:*/*" },
-        { "url": "http://*/*" },
-        { "url": "https://*/*" }
+        {
+          "url": "http://*"
+        },
+        {
+          "url": "https://*"
+        },
+        {
+          "url": "http://*:*"
+        },
+        {
+          "url": "https://*:*"
+        },
+        {
+          "url": "http://*:*/*"
+        },
+        {
+          "url": "https://*:*/*"
+        },
+        {
+          "url": "http://*/*"
+        },
+        {
+          "url": "https://*/*"
+        }
       ]
-    }
+    },
+    "notification:default",
+    "opener:default",
+    "dialog:default"
   ]
 }
