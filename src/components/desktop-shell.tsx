@@ -4,7 +4,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { ServerSetupScreen } from "@/components/server-setup";
 import { api } from "@/lib/client-api";
-import { apiBase, isDesktopApp, subscribeDesktopRuntime } from "@/lib/runtime";
+import { apiBase, isNativeApp, subscribeNativeRuntime } from "@/lib/runtime";
 
 function useDesktopReady() {
   return useSyncExternalStore(
@@ -15,7 +15,7 @@ function useDesktopReady() {
 }
 
 function useDesktopBase() {
-  return useSyncExternalStore(subscribeDesktopRuntime, apiBase, () => "");
+  return useSyncExternalStore(subscribeNativeRuntime, apiBase, () => "");
 }
 
 function DesktopAuthGate() {
@@ -52,7 +52,7 @@ function DesktopAuthGate() {
 }
 
 export function DesktopShell({ children }: { children: React.ReactNode }) {
-  const desktop = isDesktopApp();
+  const desktop = isNativeApp();
   const ready = useDesktopReady();
   const base = useDesktopBase();
 

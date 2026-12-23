@@ -1,4 +1,5 @@
 import { isTauriRuntime } from "@/lib/app-fetch";
+import { isMobileClient } from "@/lib/runtime";
 
 export type DesktopNotificationPermission = "granted" | "denied" | "default";
 
@@ -11,11 +12,26 @@ async function desktopPermissionCommand(command: "notification_permission" | "re
   return "denied";
 }
 
+async function pluginPermissionState(): Promise<DesktopNotificationPermission> {
+  const { isPermissionGranted } = await import("@tauri-apps/plugin-notification");
+  return (await isPermissionGranted()) ? "granted" : "default";
+}
+
+function isMacDesktop() {
+  if (typeof navigator === "undefined" || isMobileClient()) {
+    return false;
+  }
+  return /Mac OS X|Macintosh/.test(navigator.userAgent);
+}
+
 export async function desktopNotificationPermission(): Promise<DesktopNotificationPermission> {
   if (!isTauriRuntime()) {
     return "denied";
   }
-  return desktopPermissionCommand("notification_permission");
+  if (isMacDesktop()) {
+    return desktopPermissionCommand("notification_permission");
+  }
+  return pluginPermissionState();
 }
 
 export async function desktopNotificationGranted() {
@@ -26,11 +42,11 @@ export async function requestDesktopNotification() {
   if (!isTauriRuntime()) {
     return false;
   }
-  return (await desktopPermissionCommand("request_notification_permission")) === "granted";
-}
-
-function isMacDesktop() {
-  return typeof navigator !== "undefined" && /Mac OS X|Macintosh/.test(navigator.userAgent);
+  if (isMacDesktop()) {
+    return (await desktopPermissionCommand("request_notification_permission")) === "granted";
+  }
+  const { requestPermission } = await import("@tauri-apps/plugin-notification");
+  return (await requestPermission()) === "granted";
 }
 
 export async function notifyDesktop(title: string, body: string) {
@@ -56,9 +72,38 @@ export async function openDesktopUrl(url: string) {
   return true;
 }
 
+async function shareNativeFile(blob: Blob, filename: string) {
+  const file = new File([blob], filename, {
+    type: blob.type || "application/octet-stream",
+  });
+  if (typeof navigator.share === "function") {
+    const payload = { files: [file], title: filename };
+    if (!navigator.canShare || navigator.canShare(payload)) {
+      try {
+        await navigator.share(payload);
+        return true;
+      } catch (caught) {
+        if (caught instanceof DOMException && caught.name === "AbortError") {
+          return true;
+        }
+      }
+    }
+  }
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(url);
+  return true;
+}
+
 export async function saveDesktopFile(blob: Blob, filename: string) {
   if (!isTauriRuntime()) {
     return false;
+  }
+  if (isMobileClient()) {
+    return shareNativeFile(blob, filename);
   }
   const { invoke } = await import("@tauri-apps/api/core");
   const bytes = Array.from(new Uint8Array(await blob.arrayBuffer()));

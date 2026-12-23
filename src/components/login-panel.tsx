@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AuthForm } from "@/components/auth-form";
 import { useQuery } from "@/components/use-query";
-import { clearApiBase, clearAuthToken, isDesktopApp } from "@/lib/runtime";
+import { clearApiBase, clearAuthToken, isNativeApp } from "@/lib/runtime";
 
 type SessionResponse = { email: string | null };
 type Mode = "setup" | "login" | "recover";
@@ -95,7 +95,7 @@ export function LoginPanel() {
             忘记密码
           </button>
         ) : null}
-        {isDesktopApp() ? (
+        {isNativeApp() ? (
           <button
             type="button"
             onClick={() => {

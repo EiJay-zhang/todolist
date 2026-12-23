@@ -12,6 +12,7 @@ import { TodoGroups } from "@/components/todo-group";
 import { useQuery } from "@/components/use-query";
 import { api, errorMessage } from "@/lib/client-api";
 import { isTauriRuntime } from "@/lib/app-fetch";
+import { isMobileClient } from "@/lib/runtime";
 import {
   desktopNotificationPermission,
   requestDesktopNotification,
@@ -320,7 +321,9 @@ function DueReminder() {
     if (desktopPermission === "granted") {
       return (
         <p className="mb-4 text-sm text-zinc-500">
-          到点前 15 分钟会用系统通知提醒。关掉窗口后应用留在菜单栏，提醒和计时还会继续。
+          {isMobileClient()
+            ? "到点前 15 分钟会用系统通知提醒。应用打开期间会继续检查到点事项。"
+            : "到点前 15 分钟会用系统通知提醒。关掉窗口后应用留在菜单栏，提醒和计时还会继续。"}
         </p>
       );
     }

@@ -53,7 +53,7 @@ export function ServerSetup({
           className={fieldClass}
         />
         <p className="text-sm leading-6 text-zinc-600 dark:text-zinc-400">
-          填你平时打开网站的地址。桌面端会连到这台服务器上的同一份数据。
+          填你平时打开网站的地址。应用会连到这台服务器上的同一份数据。
         </p>
       </div>
       {error ? <p className="text-sm text-rose-700 dark:text-rose-400">{error}</p> : null}

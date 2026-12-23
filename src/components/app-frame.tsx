@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { LogoutButton } from "@/components/logout-button";
+import { MobileNav } from "@/components/mobile-nav";
 
 const links = [
   { href: "/", id: "todos", label: "待办" },
@@ -14,7 +15,7 @@ const links = [
 ] as const;
 
 function headerLinkClass(current: boolean) {
-  return `text-sm ${
+  return `inline-flex min-h-11 items-center text-sm ${
     current
       ? "font-medium text-zinc-950 dark:text-zinc-50"
       : "text-zinc-500 hover:text-zinc-950 dark:hover:text-zinc-50"
@@ -26,7 +27,13 @@ const shellClass =
 
 export function PageShell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex flex-1 flex-col items-center px-4 py-8 sm:px-6 sm:py-14">
+    <div
+      className="flex flex-1 flex-col items-center px-4 py-8 sm:px-6 sm:py-14"
+      style={{
+        paddingTop: "max(2rem, env(safe-area-inset-top))",
+        paddingBottom: "max(2rem, env(safe-area-inset-bottom))",
+      }}
+    >
       <main className={shellClass}>{children}</main>
     </div>
   );
@@ -40,16 +47,16 @@ export function AppFrame({
 }: {
   email: string;
   title: string;
-  active: (typeof links)[number]["id"] | "account" | "theme" | "search";
+  active: (typeof links)[number]["id"] | "account" | "theme" | "search" | "records";
   children: React.ReactNode;
 }) {
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 pb-16 sm:pb-0">
       <header className="space-y-5">
         <div className="flex items-start justify-between gap-4">
           <div className="space-y-2">
             <p className="text-xs font-medium tracking-[0.22em] text-zinc-500">私人记事</p>
-            <h1 className="text-4xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
+            <h1 className="text-3xl font-semibold tracking-tight text-zinc-950 sm:text-4xl dark:text-zinc-50">
               {title}
             </h1>
             <p className="text-sm text-zinc-600 dark:text-zinc-400">{email}</p>
@@ -72,7 +79,7 @@ export function AppFrame({
           </div>
         </div>
         <nav
-          className="flex flex-wrap gap-1 rounded-full bg-zinc-100 p-1 dark:bg-zinc-950/60"
+          className="hidden flex-wrap gap-1 rounded-full bg-zinc-100 p-1 sm:flex dark:bg-zinc-950/60"
           aria-label="模块"
         >
           {links.map((link) => {
@@ -82,7 +89,7 @@ export function AppFrame({
                 key={link.id}
                 href={link.href}
                 aria-current={current ? "page" : undefined}
-                className={`rounded-full px-3 py-1.5 text-sm transition ${
+                className={`rounded-full px-3 py-2 text-sm transition ${
                   current
                     ? "bg-white font-medium text-zinc-950 shadow-sm dark:bg-zinc-50 dark:text-zinc-950"
                     : "text-zinc-600 hover:bg-white/70 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-50"
@@ -95,6 +102,7 @@ export function AppFrame({
         </nav>
       </header>
       {children}
+      <MobileNav />
     </div>
   );
 }

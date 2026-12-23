@@ -2,14 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { apiBlob } from "@/lib/client-api";
-import { isDesktopApp } from "@/lib/runtime";
+import { isNativeApp } from "@/lib/runtime";
 
 function isApiImage(src: string) {
   return src.startsWith("/api/");
 }
 
 export function useNoteImageUrl(src: string) {
-  const remote = isDesktopApp() && isApiImage(src);
+  const remote = isNativeApp() && isApiImage(src);
   const [url, setUrl] = useState("");
 
   useEffect(() => {

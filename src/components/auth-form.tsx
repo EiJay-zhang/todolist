@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { api, errorMessage } from "@/lib/client-api";
-import { rememberDesktopToken } from "@/lib/runtime";
+import { rememberNativeToken } from "@/lib/runtime";
 
 export function AuthForm({
   mode,
@@ -38,7 +38,7 @@ export function AuthForm({
               },
         ),
       });
-      rememberDesktopToken(payload);
+      rememberNativeToken(payload);
       onReady(payload.recoveryCode ?? null);
     } catch (caught) {
       setError(errorMessage(caught));

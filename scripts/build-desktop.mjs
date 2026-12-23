@@ -27,6 +27,7 @@ try {
       ...process.env,
       DESKTOP_EXPORT: "1",
       NEXT_PUBLIC_DESKTOP: "1",
+      NEXT_PUBLIC_APP_VERSION: process.env.npm_package_version ?? "0.1.0",
     },
   });
   status = result.status ?? 1;

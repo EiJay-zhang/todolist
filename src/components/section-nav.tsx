@@ -22,7 +22,7 @@ export function SectionNav<T extends string>({
             replace
             scroll={false}
             aria-current={active ? "page" : undefined}
-            className={`rounded-full px-3 py-1.5 text-sm transition ${
+            className={`inline-flex min-h-11 items-center rounded-full px-3 py-2 text-sm transition ${
               active
                 ? "bg-white font-medium text-zinc-950 shadow-sm dark:bg-zinc-50 dark:text-zinc-950"
                 : "text-zinc-600 hover:bg-white/70 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-50"

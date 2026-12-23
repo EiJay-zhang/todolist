@@ -6,7 +6,7 @@ import { AppFrame } from "@/components/app-frame";
 import { ServerSetup } from "@/components/server-setup";
 import { useQuery } from "@/components/use-query";
 import { api, apiBlob, ApiError, downloadBlob, errorMessage } from "@/lib/client-api";
-import { apiBase, authToken, isDesktopApp } from "@/lib/runtime";
+import { apiBase, authToken, isNativeApp } from "@/lib/runtime";
 
 type SessionResponse = { email: string | null };
 
@@ -328,7 +328,7 @@ export function AccountScreen() {
           <SaveButton pending={passwordPending} label="保存密码" />
         </form>
       </section>
-      {isDesktopApp() ? <ServerSection /> : null}
+      {isNativeApp() ? <ServerSection /> : null}
       <RecoverySection />
       <ExportSection />
     </AppFrame>

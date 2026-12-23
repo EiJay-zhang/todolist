@@ -1,8 +1,10 @@
+#[cfg(desktop)]
 use tauri::{
     Manager, RunEvent, WindowEvent,
     menu::{Menu, MenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
 };
+#[cfg(desktop)]
 use tauri_plugin_dialog::DialogExt;
 
 #[cfg(target_os = "macos")]
@@ -45,6 +47,7 @@ async fn notify_desktop(title: String, body: String) -> Result<(), String> {
     }
 }
 
+#[cfg(desktop)]
 pub(crate) fn show_main<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.show();
@@ -53,6 +56,7 @@ pub(crate) fn show_main<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
     }
 }
 
+#[cfg(desktop)]
 fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
     let open = MenuItem::with_id(app, "open", "打开", true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "退出", true, None::<&str>)?;
@@ -88,28 +92,40 @@ fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
 
 #[tauri::command]
 async fn save_export(app: tauri::AppHandle, filename: String, bytes: Vec<u8>) -> Result<(), String> {
-    let Some(path) = app
-        .dialog()
-        .file()
-        .set_file_name(&filename)
-        .blocking_save_file()
-    else {
-        return Ok(());
-    };
-    let path = path.into_path().map_err(|error| error.to_string())?;
-    std::fs::write(path, bytes).map_err(|error| error.to_string())
+    #[cfg(desktop)]
+    {
+        let Some(path) = app
+            .dialog()
+            .file()
+            .set_file_name(&filename)
+            .blocking_save_file()
+        else {
+            return Ok(());
+        };
+        let path = path.into_path().map_err(|error| error.to_string())?;
+        std::fs::write(path, bytes).map_err(|error| error.to_string())
+    }
+    #[cfg(mobile)]
+    {
+        let _ = (app, filename, bytes);
+        Err("手机上请使用系统分享保存文件".to_string())
+    }
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
-        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-            show_main(app);
-        }))
+    let builder = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_notification::init())
-        .plugin(tauri_plugin_http::init())
+        .plugin(tauri_plugin_http::init());
+
+    #[cfg(desktop)]
+    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+        show_main(app);
+    }));
+
+    builder
         .setup(|app| {
             if cfg!(debug_assertions) {
                 app.handle().plugin(
@@ -118,7 +134,10 @@ pub fn run() {
                         .build(),
                 )?;
             }
-            setup_tray(app)?;
+            #[cfg(desktop)]
+            {
+                setup_tray(app)?;
+            }
             #[cfg(target_os = "macos")]
             {
                 macos_notifications::install(app.handle());
@@ -129,11 +148,16 @@ pub fn run() {
             Ok(())
         })
         .on_window_event(|window, event| {
+            #[cfg(desktop)]
             if window.label() == "main" {
                 if let WindowEvent::CloseRequested { api, .. } = event {
                     api.prevent_close();
                     let _ = window.hide();
                 }
+            }
+            #[cfg(mobile)]
+            {
+                let _ = (window, event);
             }
         })
         .invoke_handler(tauri::generate_handler![
@@ -145,6 +169,7 @@ pub fn run() {
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
         .run(|app, event| {
+            #[cfg(desktop)]
             if let RunEvent::Reopen {
                 has_visible_windows,
                 ..
@@ -153,6 +178,10 @@ pub fn run() {
                 if !has_visible_windows {
                     show_main(app);
                 }
+            }
+            #[cfg(mobile)]
+            {
+                let _ = (app, event);
             }
         });
 }
