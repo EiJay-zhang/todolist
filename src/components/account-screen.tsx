@@ -3,8 +3,10 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { AppFrame } from "@/components/app-frame";
+import { ServerSetup } from "@/components/server-setup";
 import { useQuery } from "@/components/use-query";
 import { api, apiBlob, ApiError, downloadBlob, errorMessage } from "@/lib/client-api";
+import { apiBase, authToken, isDesktopApp } from "@/lib/runtime";
 
 type SessionResponse = { email: string | null };
 
@@ -134,6 +136,29 @@ function RecoverySection() {
         ) : null}
         <SaveButton pending={pending} label="生成恢复码" />
       </form>
+    </section>
+  );
+}
+
+function ServerSection() {
+  const router = useRouter();
+  return (
+    <section className="mt-10 space-y-4 border-t border-zinc-200/80 pt-8 dark:border-zinc-800">
+      <div className="space-y-1">
+        <h2 className="text-sm font-medium">服务器</h2>
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          当前连着 {apiBase() || "未填写"}。改到另一台服务器后，需要重新登录。
+        </p>
+      </div>
+      <ServerSetup
+        submitLabel="保存服务器"
+        onSaved={() => {
+          if (!authToken()) {
+            router.push("/login");
+            router.refresh();
+          }
+        }}
+      />
     </section>
   );
 }
@@ -303,6 +328,7 @@ export function AccountScreen() {
           <SaveButton pending={passwordPending} label="保存密码" />
         </form>
       </section>
+      {isDesktopApp() ? <ServerSection /> : null}
       <RecoverySection />
       <ExportSection />
     </AppFrame>

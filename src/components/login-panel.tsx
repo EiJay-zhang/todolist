@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AuthForm } from "@/components/auth-form";
 import { useQuery } from "@/components/use-query";
+import { clearApiBase, clearAuthToken, isDesktopApp } from "@/lib/runtime";
 
 type SessionResponse = { email: string | null };
 type Mode = "setup" | "login" | "recover";
@@ -92,6 +93,18 @@ export function LoginPanel() {
             className="text-sm text-zinc-600 underline-offset-4 hover:underline dark:text-zinc-400"
           >
             忘记密码
+          </button>
+        ) : null}
+        {isDesktopApp() ? (
+          <button
+            type="button"
+            onClick={() => {
+              clearAuthToken();
+              clearApiBase();
+            }}
+            className="text-sm text-zinc-600 underline-offset-4 hover:underline dark:text-zinc-400"
+          >
+            更换服务器
           </button>
         ) : null}
       </div>

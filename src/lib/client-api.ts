@@ -1,4 +1,4 @@
-import { authToken, isDesktopApp, resolveApiUrl } from "@/lib/runtime";
+import { authToken, clearAuthToken, isDesktopApp, resolveApiUrl } from "@/lib/runtime";
 
 export class ApiError extends Error {
   readonly status: number;
@@ -48,6 +48,9 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await apiRequest(path, init);
   const payload: unknown = await response.json().catch(() => null);
   if (!response.ok) {
+    if (response.status === 401 && isDesktopApp()) {
+      clearAuthToken();
+    }
     throw new ApiError(response.status, readError(payload, "请求失败"));
   }
 
@@ -58,6 +61,9 @@ export async function apiBlob(path: string, fallback = "导出失败"): Promise<
   const response = await apiRequest(path);
   if (!response.ok) {
     const payload: unknown = await response.json().catch(() => null);
+    if (response.status === 401 && isDesktopApp()) {
+      clearAuthToken();
+    }
     throw new ApiError(response.status, readError(payload, fallback));
   }
   return response.blob();

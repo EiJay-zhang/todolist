@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dev:desktop": "NEXT_PUBLIC_DESKTOP=1 next dev",
     "dev:api": "python3 -m uvicorn app.main:app --reload --port 8000 --app-dir api",
     "build": "next build",
     "start": "next start",

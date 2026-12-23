@@ -28,7 +28,7 @@ export function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  if (!hasSession && pathname !== "/login") {
+  if (process.env.NEXT_PUBLIC_DESKTOP !== "1" && !hasSession && pathname !== "/login") {
     return NextResponse.redirect(new URL("/login", request.url));
   }
 
