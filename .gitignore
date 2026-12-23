@@ -16,6 +16,7 @@
 # next.js
 /.next/
 /out/
+/src/proxy.ts.desktop-skip
 
 # production
 /build
