@@ -22,7 +22,7 @@
 
 微信小程序在 `miniprogram/`。个人主体的申请、备案和提审见 [docs/小程序.md](docs/小程序.md)。小程序不做账号密码，其余记录与网站共用同一账号。
 
-桌面端在 `src-tauri/`。它打开同一套页面，填写网站地址后用原来的账号登录。安装、登录和打包见 [docs/桌面端.md](docs/桌面端.md)。
+桌面端在 `src-tauri/`。它打开同一套页面，填写网站地址后用原来的账号登录。安装和登录见 [docs/桌面端.md](docs/桌面端.md)，打包见 [docs/桌面端打包.md](docs/桌面端打包.md)。
 
 ## 环境要求
 
@@ -43,17 +43,20 @@ openssl rand -base64 32
 
 ## 本地开发
 
+本机怎么准备配置、用 Docker 整套跑起来、开发运行网站和接口、桌面端和小程序，见 [docs/运行.md](docs/运行.md)。先确认整套服务时：
+
 ```bash
 cp .env.example .env
-npm install
-python3 -m venv api/.venv
-api/.venv/bin/pip install -r api/requirements.txt
-docker compose up -d db
-npm run dev:api
-npm run dev
+openssl rand -base64 32
 ```
 
-打开 [http://localhost:3000](http://localhost:3000)。`npm run dev:api` 监听 8000 端口。Next.js 把 `/api` 转到那里。
+把生成的字符串填进 `.env` 的 `AUTH_SECRET`，然后：
+
+```bash
+docker compose up --build -d
+```
+
+打开 [http://localhost:3000](http://localhost:3000)。改页面或接口时，按运行文档启动 `npm run dev:api` 和 `npm run dev`。
 
 ## Docker Compose
 
